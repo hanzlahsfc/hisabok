@@ -5,6 +5,7 @@ import Billing from './screens/Billing'
 import Products from './screens/Products'
 import History from './screens/History'
 import SettingsScreen from './screens/Settings'
+import Auth from './screens/Auth'
 import type { TKey } from './i18n'
 
 const TABS: { id: string; icon: string; key: TKey }[] = [
@@ -40,6 +41,9 @@ export default function App() {
   const clearDemo = useStore((s) => s.clearDemo)
   const { t } = useLang()
   const shopName = useStore((s) => s.settings.shopName)
+  const sessionUserId = useStore((s) => s.sessionUserId)
+
+  if (!sessionUserId) return <Auth />
 
   const toggleDemo = () => {
     if (demoMode) {

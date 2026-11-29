@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Bill, Settings } from '../types'
 import { billHtml, billText, unitLabel, whatsappUrl } from '../lib/bill'
-import { printerConnected, printLines } from '../lib/escpos'
+import { printReceiptLines } from '../lib/printer'
 import { useLang } from '../useLang'
 
 export default function ReceiptModal({ bill, settings, onClose }: { bill: Bill | null; settings: Settings; onClose: () => void }) {
@@ -11,13 +11,11 @@ export default function ReceiptModal({ bill, settings, onClose }: { bill: Bill |
   if (!bill) return null
 
   const print = async () => {
-    // direct ESC/POS if a USB thermal printer is connected, else browser print dialog
-    if (printerConnected()) {
-      try {
-        await printLines(billText(bill, settings).split('\n'))
-        return
-      } catch { /* fall back to browser print */ }
-    }
+    // direct print if a thermal printer (BT/USB) is connected, else browser print dialog
+    try {
+      await printReceiptLines(billText(bill, settings).split('\n'))
+      return
+    } catch { /* fall back to browser print */ }
     setPrinted(billHtml(bill, settings))
     setTimeout(() => {
       document.body.classList.remove('label-print')

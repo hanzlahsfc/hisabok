@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Bill, CartLine, Product, Settings, Unit } from './types'
+import type { Bill, CartLine, Product, Settings, ShopUser, Unit } from './types'
 import { demoBills, demoProducts } from './lib/demo'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -12,6 +12,8 @@ interface State {
   settings: Settings
   billSeq: number
   demoMode: boolean
+  users: ShopUser[]
+  sessionUserId: string | null
   // actions
   addProduct: (p: Omit<Product, 'id' | 'active'> & { id?: string }) => Product
   updateProduct: (id: string, patch: Partial<Product>) => void
@@ -27,6 +29,9 @@ interface State {
   importAll: (data: { products: Product[]; bills: Bill[]; settings: Settings; billSeq: number }) => void
   loadDemo: () => void
   clearDemo: () => void
+  createUser: (name: string, pin: string, role?: ShopUser['role']) => ShopUser
+  login: (userId: string, pin: string) => boolean
+  logout: () => void
   resetAll: () => void
 }
 
@@ -69,6 +74,8 @@ export const useStore = create<State>()(
       bills: [],
       billSeq: 1,
       demoMode: false,
+      users: [],
+      sessionUserId: null,
       settings: defaultSettings,
 
       addProduct: (p) => {
@@ -189,7 +196,22 @@ export const useStore = create<State>()(
 
       clearDemo: () => set({ demoMode: false }),
 
-      resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, demoMode: false, settings: defaultSettings }),
+      createUser: (name, pin, role = 'staff') => {
+        const user: ShopUser = { id: uid(), name: name.trim(), pin, role, createdAt: new Date().toISOString() }
+        set((s) => ({ users: [...s.users, user] }))
+        return user
+      },
+
+      login: (userId, pin) => {
+        const u = get().users.find((x) => x.id === userId)
+        if (!u || u.pin !== pin) return false
+        set({ sessionUserId: userId })
+        return true
+      },
+
+      logout: () => set({ sessionUserId: null }),
+
+      resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, demoMode: false, users: [], sessionUserId: null, settings: defaultSettings }),
     }),
     { name: 'hisabok-store' },
   ),

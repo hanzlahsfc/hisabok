@@ -45,6 +45,14 @@ export interface Bill {
   customer?: string
 }
 
+export interface ShopUser {
+  id: string
+  name: string
+  pin: string
+  role: 'owner' | 'staff'
+  createdAt: string
+}
+
 export interface Settings {
   shopName: string
   phone: string

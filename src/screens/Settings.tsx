@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useLang } from '../useLang'
 import { connectPrinter, disconnectPrinter, printLines, usbSupported } from '../lib/escpos'
+import { btSupported, connectBtPrinter, disconnectBtPrinter } from '../lib/blepos'
+import { printReceiptLines } from '../lib/printer'
 
 export default function SettingsScreen() {
   const { t } = useLang()
@@ -10,8 +12,12 @@ export default function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null)
   const fileQrRef = useRef<HTMLInputElement>(null)
   const [printerName, setPrinterName] = useState('')
+  const [btName, setBtName] = useState('')
   const [printerBusy, setPrinterBusy] = useState(false)
   const [printerMsg, setPrinterMsg] = useState('')
+  const users = useStore((s) => s.users)
+  const sessionUserId = useStore((s) => s.sessionUserId)
+  const logout = useStore((s) => s.logout)
 
   const set = (k: keyof typeof settings, v: string) => updateSettings({ [k]: v } as never)
 
@@ -195,6 +201,74 @@ export default function SettingsScreen() {
           </button>
         )}
         {printerMsg && <p className="text-xs text-destructive mt-2">{printerMsg}</p>}
+
+        {/* Bluetooth printer */}
+        <div className="mt-4 pt-4 border-t border-border">
+          <div className="text-sm font-bold mb-1">{t('btPrinter')}</div>
+          <p className="text-xs text-muted-foreground mb-2">{t('btPrinterHint')}</p>
+          {btSupported ? (
+            <div className="flex items-center gap-2">
+              {btName ? (
+                <>
+                  <span className="flex-1 text-sm font-semibold text-primary">● {btName}</span>
+                  <button onClick={() => { disconnectBtPrinter(); setBtName('') }} className="px-3 py-2 rounded-lg border border-border text-sm font-semibold cursor-pointer">{t('disconnectPrinter')}</button>
+                </>
+              ) : (
+                <button
+                  disabled={printerBusy}
+                  onClick={async () => {
+                    setPrinterBusy(true); setPrinterMsg('')
+                    try { setBtName(await connectBtPrinter()) }
+                    catch (e) { setPrinterMsg((e as Error).message) }
+                    setPrinterBusy(false)
+                  }}
+                  className="flex-1 py-3 rounded-xl bg-secondary text-white text-sm font-bold cursor-pointer"
+                >
+                  {printerBusy ? '…' : t('connectBtPrinter')}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground bg-muted rounded-xl p-3">{t('btUnsupported')}</p>
+          )}
+          {(btName || printerName) && (
+            <button
+              onClick={async () => {
+                setPrinterBusy(true)
+                try {
+                  await printReceiptLines([settings.shopName || 'Hisabok', '--------------------------------', 'TEST PRINT OK', new Date().toLocaleString(), '--------------------------------'])
+                } catch (e) { setPrinterMsg((e as Error).message) }
+                setPrinterBusy(false)
+              }}
+              className="mt-2 w-full py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
+            >
+              {t('testPrint')}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Account */}
+      <section className="card-ios p-4 mb-4">
+        <h3 className="font-bold mb-3">{t('account')}</h3>
+        {(() => {
+          const me = users.find((u) => u.id === sessionUserId)
+          return (
+            <div className="flex items-center gap-3 mb-3">
+              <span className="w-11 h-11 rounded-2xl bg-primary/10 text-primary grid place-items-center font-extrabold text-lg">
+                {me?.name.charAt(0).toUpperCase()}
+              </span>
+              <div className="flex-1">
+                <div className="font-bold">{me?.name}</div>
+                <div className="text-xs text-muted-foreground capitalize">{me?.role} · {t('localAccount')}</div>
+              </div>
+            </div>
+          )
+        })()}
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={logout} className="py-3 rounded-xl border border-border text-sm font-bold cursor-pointer">{t('switchUser')}</button>
+          <button onClick={() => { logout(); setTimeout(() => { /* auth screen shows; add-user is there */ }, 50) }} className="py-3 rounded-xl bg-primary/10 text-primary text-sm font-bold cursor-pointer">{t('addUser')}</button>
+        </div>
       </section>
 
       <section className="card-ios p-4 mb-4">
