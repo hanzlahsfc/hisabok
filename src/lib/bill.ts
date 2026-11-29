@@ -65,7 +65,7 @@ export function billHtml(bill: Bill, s: Settings) {
     ${s.phone ? `<div style="text-align:center">${s.phone}</div>` : ''}
     ${s.address ? `<div style="text-align:center">${s.address}</div>` : ''}
     <hr/>
-    <div>${d.billNo} ${bill.no} — ${new Date(bill.date).toLocaleString('en-PK')}</div>
+    <div>${d.billNo} ${bill.no} · ${new Date(bill.date).toLocaleString('en-PK')}</div>
     ${bill.customer ? `<div>${d.customer}: ${bill.customer}</div>` : ''}
     <table>${rows}</table>
     <hr/>

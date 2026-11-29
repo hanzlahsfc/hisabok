@@ -28,7 +28,7 @@ function UpdatePrompt() {
       onClick={() => window.location.reload()}
       className="fixed top-16 inset-x-0 z-[60] mx-auto w-fit px-5 py-2.5 rounded-full bg-secondary text-white text-sm font-bold shadow-xl animate-toast cursor-pointer"
     >
-      New version available — tap to update
+      New version available · tap to update
     </button>
   )
 }

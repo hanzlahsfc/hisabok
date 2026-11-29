@@ -59,7 +59,7 @@ export interface Settings {
   address: string
   footer: string
   // payment details
-  upiId: string // e.g. merchant@bank — used for upi:// QR
+  upiId: string // e.g. merchant@bank ,  used for upi:// QR
   jazzcashAccount: string
   easypaisaAccount: string
   bankIban: string

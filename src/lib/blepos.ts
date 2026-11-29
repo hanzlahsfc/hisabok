@@ -1,4 +1,4 @@
-// Bluetooth thermal printer (BLE serial) — Web Bluetooth API.
+// Bluetooth thermal printer (BLE serial) ,  Web Bluetooth API.
 // Works on Android Chrome + desktop Chrome over HTTPS.
 
 // Common BLE serial service/characteristic UUIDs used by thermal printers
@@ -43,7 +43,7 @@ export async function connectBtPrinter(): Promise<string> {
       }
     } catch { /* service not present */ }
   }
-  throw new Error('No writable characteristic found — is this a printer?')
+  throw new Error('No writable characteristic found ,  is this a printer?')
 }
 
 export async function disconnectBtPrinter() {
@@ -56,7 +56,7 @@ export async function btPrintLines(lines: string[]): Promise<void> {
   if (!characteristic) throw new Error('No Bluetooth printer connected')
   const enc = new TextEncoder()
   const body = new Uint8Array([0x1b, 0x40, ...enc.encode(lines.join('\n') + '\n\n\n'), 0x1d, 0x56, 0x42, 0x00])
-  // BLE MTU is small — chunk to ~180 bytes
+  // BLE MTU is small ,  chunk to ~180 bytes
   for (let i = 0; i < body.length; i += 180) {
     const chunk = body.slice(i, i + 180)
     if (characteristic.properties.writeWithoutResponse) {

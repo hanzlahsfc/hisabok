@@ -85,8 +85,8 @@ export default function ItemModal({
               className="w-full border border-border rounded-xl px-3 py-3 text-base bg-card focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="piece">{t('piece')}</option>
-              <option value="kg">{t('kg')} — {t('price')} / kg</option>
-              <option value="g">{t('g')} — {t('price')} / kg</option>
+              <option value="kg">{t('kg')} · {t('price')} / kg</option>
+              <option value="g">{t('g')} · {t('price')} / kg</option>
               <option value="rupees">{t('rupees')}</option>
             </select>
           </div>

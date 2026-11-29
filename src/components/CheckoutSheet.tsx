@@ -70,7 +70,7 @@ export default function CheckoutSheet({
             className="border border-border rounded-xl px-3 py-2.5 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-primary"
             aria-label={t('discount')}
           >
-            <option value="none">{t('discount')}: —</option>
+            <option value="none">{t('discount')}: , </option>
             <option value="pct">{t('discount')} %</option>
             <option value="flat">{t('discount')} Rs</option>
           </select>
@@ -154,7 +154,7 @@ export default function CheckoutSheet({
               </div>
             ) : payOpts.length === 0 && !settings.qrImage ? (
               <p className="text-sm text-muted-foreground bg-muted rounded-xl p-3">
-                {t('paymentQr')} — {t('settings')}
+                {t('paymentQr')} · {t('settings')}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
@@ -194,7 +194,7 @@ export default function CheckoutSheet({
               onClick={() => finish(payMethod)}
               className="flex-1 py-3.5 rounded-xl bg-accent text-secondary font-bold cursor-pointer"
             >
-              {t('save')} — Rs {total.toLocaleString('en-PK')}
+              {t('save')} · Rs {total.toLocaleString('en-PK')}
             </button>
           )}
         </div>

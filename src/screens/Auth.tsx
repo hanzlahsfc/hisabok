@@ -50,7 +50,7 @@ export default function Auth() {
           {mode === 'create' && (
             <div className="animate-fade">
               <h2 className="text-lg font-extrabold mb-1">{users.length ? 'Add user' : 'Create account'}</h2>
-              <p className="text-sm text-muted-foreground mb-4">{users.length ? 'New staff account (local)' : 'Your shop account — stored on this device'}</p>
+              <p className="text-sm text-muted-foreground mb-4">{users.length ? 'New staff account (local)' : 'Your shop account · stored on this device'}</p>
               <input
                 autoFocus value={name} onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
@@ -124,7 +124,7 @@ export default function Auth() {
           )}
         </div>
 
-        <p className="text-center text-teal-100/60 text-[11px] mt-4 font-medium">Local accounts — data stays on this device</p>
+        <p className="text-center text-teal-100/60 text-[11px] mt-4 font-medium">Local accounts · data stays on this device</p>
       </div>
     </div>
   )

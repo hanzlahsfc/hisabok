@@ -46,7 +46,7 @@ export default function ScanModal({
         <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
         <div className="absolute inset-x-8 top-1/2 h-0.5 bg-accent/80 shadow-[0_0_12px_2px_rgba(5,150,105,0.8)]" />
       </div>
-      {error && <div className="p-4 text-red-300 text-sm text-center bg-black/60">{error} — {t('scanHint')}</div>}
+      {error && <div className="p-4 text-red-300 text-sm text-center bg-black/60">{error} · {t('scanHint')}</div>}
     </div>
   )
 }
