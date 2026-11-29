@@ -8,6 +8,25 @@ import { useStore } from './store'
 
 initSync()
 
+// Register SW at module level — must run even if React crashes, otherwise
+// a broken deploy can never self-update and users stay white-screened forever.
+const updateSW = registerSW({
+  onNeedRefresh: () => {
+    // apply the waiting SW once; guard against reload loops
+    if (sessionStorage.getItem('sw-reloaded')) return
+    sessionStorage.setItem('sw-reloaded', '1')
+    window.location.reload()
+  },
+  onRegisteredSW: (_url, r) => {
+    r?.update()
+    const onVis = () => document.visibilityState === 'visible' && r?.update()
+    document.addEventListener('visibilitychange', onVis)
+  },
+})
+void updateSW
+// clear the reload guard shortly after a successful boot so future updates work
+setTimeout(() => sessionStorage.removeItem('sw-reloaded'), 10000)
+
 function Splash() {
   return (
     <div className="min-h-dvh grid place-items-center" style={{ background: 'linear-gradient(160deg, #17807d, #0f5f5d)' }}>
@@ -35,28 +54,7 @@ function Gate() {
 }
 
 function UpdatePrompt() {
-  const [needRefresh, setNeedRefresh] = useState(false)
-  useEffect(() => {
-    const updateSW = registerSW({
-      onNeedRefresh: () => setNeedRefresh(true),
-      onRegisteredSW: (_url, r) => {
-        r?.update()
-        const onVis = () => document.visibilityState === 'visible' && r?.update()
-        document.addEventListener('visibilitychange', onVis)
-        return () => document.removeEventListener('visibilitychange', onVis)
-      },
-    })
-    ;(window as unknown as { __updateSW?: () => void }).__updateSW = updateSW
-  }, [])
-  if (!needRefresh) return null
-  return (
-    <button
-      onClick={() => window.location.reload()}
-      className="fixed top-16 inset-x-0 z-[60] mx-auto w-fit px-5 py-2.5 rounded-full bg-secondary text-white text-sm font-bold shadow-xl animate-toast cursor-pointer"
-    >
-      New version available, tap to update
-    </button>
-  )
+  return null // SW auto-updates at module level now
 }
 
 createRoot(document.getElementById('root')!).render(
