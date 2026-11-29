@@ -37,6 +37,7 @@ const defaultSettings: Settings = {
   bankIban: '',
   bankTitle: '',
   paymentLinkTemplate: '',
+  qrImage: '',
   currency: 'PKR',
   language: 'en',
 }

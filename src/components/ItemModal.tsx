@@ -131,7 +131,7 @@ export default function ItemModal({
           <button
             disabled={!valid}
             onClick={() => onSubmit(f)}
-            className="flex-1 py-3.5 rounded-xl bg-accent text-white font-bold cursor-pointer disabled:opacity-40"
+            className="flex-1 py-3.5 rounded-xl bg-accent text-primary-dark font-bold cursor-pointer disabled:opacity-40"
           >
             {t('save')}
           </button>

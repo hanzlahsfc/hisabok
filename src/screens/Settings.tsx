@@ -7,6 +7,7 @@ export default function SettingsScreen() {
   const settings = useStore((s) => s.settings)
   const { updateSettings, importAll, resetAll } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
+  const fileQrRef = useRef<HTMLInputElement>(null)
 
   const set = (k: keyof typeof settings, v: string) => updateSettings({ [k]: v } as never)
 
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
 
   return (
     <div className="px-4 pt-3 pb-6">
-      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+      <section className="card-ios p-4 mb-4">
         <h3 className="font-bold mb-3">{t('shopName')}</h3>
         <Field k="shopName" label={t('shopName')} />
         <Field k="phone" label={t('phone')} />
@@ -61,7 +62,7 @@ export default function SettingsScreen() {
         <Field k="footer" label={t('footerNote')} />
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+      <section className="card-ios p-4 mb-4">
         <h3 className="font-bold mb-1">{t('paymentQr')}</h3>
         <p className="text-xs text-muted-foreground mb-3">{t('scanToPay')}</p>
         <Field k="upiId" label={t('upiId')} placeholder="name@bank" />
@@ -70,9 +71,54 @@ export default function SettingsScreen() {
         <Field k="bankIban" label={t('bankIban')} />
         <Field k="bankTitle" label={t('bankTitle')} />
         <Field k="paymentLinkTemplate" label={t('paymentLink')} placeholder="https://...?amount={amount}" />
+
+        <div className="mt-4">
+          <label className="block text-sm font-medium mb-1">{t('qrUpload')}</label>
+          <p className="text-xs text-muted-foreground mb-2">{t('qrUploadHint')}</p>
+          {settings.qrImage ? (
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={settings.qrImage} alt="Payment QR" className="w-24 h-24 rounded-xl border border-border object-contain bg-white p-1" />
+              <div className="flex flex-col gap-2">
+                <button onClick={() => fileQrRef.current?.click()} className="px-3 py-2 rounded-lg bg-muted text-sm font-semibold cursor-pointer">{t('edit')}</button>
+                <button onClick={() => updateSettings({ qrImage: '' })} className="px-3 py-2 rounded-lg text-destructive text-sm font-semibold cursor-pointer">{t('delete')}</button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => fileQrRef.current?.click()}
+              className="w-full py-4 rounded-xl border-2 border-dashed border-border text-sm font-semibold text-muted-foreground cursor-pointer hover:border-primary"
+            >
+              {t('qrUpload')}
+            </button>
+          )}
+          <input
+            ref={fileQrRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              const img = new Image()
+              const url = URL.createObjectURL(file)
+              img.onload = () => {
+                const canvas = document.createElement('canvas')
+                const scale = Math.min(1, 800 / Math.max(img.width, img.height))
+                canvas.width = img.width * scale
+                canvas.height = img.height * scale
+                canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+                URL.revokeObjectURL(url)
+                updateSettings({ qrImage: canvas.toDataURL('image/png') })
+              }
+              img.src = url
+              e.target.value = ''
+            }}
+          />
+        </div>
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+      <section className="card-ios p-4 mb-4">
         <h3 className="font-bold mb-3">{t('language')}</h3>
         <div className="grid grid-cols-2 gap-2">
           {(['en', 'ur'] as const).map((l) => (
@@ -89,7 +135,7 @@ export default function SettingsScreen() {
         </div>
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+      <section className="card-ios p-4 mb-4">
         <h3 className="font-bold mb-3">Data</h3>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={exportData} className="py-3 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer">{t('exportData')}</button>

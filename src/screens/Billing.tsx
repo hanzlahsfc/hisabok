@@ -62,7 +62,7 @@ export default function Billing() {
       <div className="flex gap-2 mb-3">
         <button
           onClick={() => setScanOpen(true)}
-          className="flex items-center gap-2 bg-primary text-white rounded-xl px-4 py-3.5 font-semibold cursor-pointer min-h-[52px]"
+          className="flex items-center gap-2 bg-primary text-white rounded-2xl px-4 py-3.5 font-bold cursor-pointer min-h-[52px] shadow-[0_4px_14px_rgba(200,16,46,0.35)]"
           aria-label={t('scan')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2m4-4h6m-3-3v6"/></svg>
@@ -96,7 +96,7 @@ export default function Billing() {
       </div>
 
       {/* cart */}
-      <div className="bg-card border border-border rounded-2xl overflow-hidden">
+      <div className="card-ios overflow-hidden">
         {cart.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground text-sm">{t('emptyCart')}</div>
         ) : (
@@ -135,16 +135,16 @@ export default function Billing() {
 
       {/* actions */}
       <div className="grid grid-cols-3 gap-2 mt-3">
-        <button onClick={() => setItemOpen(true)} className="py-3.5 rounded-xl bg-secondary text-white font-semibold text-sm cursor-pointer">
+        <button onClick={() => setItemOpen(true)} className="py-3.5 rounded-2xl bg-secondary text-white font-bold text-sm cursor-pointer shadow-sm">
           + {t('customItem')}
         </button>
-        <button onClick={clearCart} disabled={cart.length === 0} className="py-3.5 rounded-xl border border-border font-semibold text-sm cursor-pointer disabled:opacity-40">
+        <button onClick={clearCart} disabled={cart.length === 0} className="py-3.5 rounded-2xl bg-card border border-border font-bold text-sm cursor-pointer disabled:opacity-40">
           {t('clear')}
         </button>
         <button
           onClick={() => setCheckoutOpen(true)}
           disabled={cart.length === 0}
-          className="py-3.5 rounded-xl bg-accent text-white font-bold text-sm cursor-pointer disabled:opacity-40"
+          className="py-3.5 rounded-2xl bg-accent text-primary-dark font-extrabold text-sm cursor-pointer shadow-[0_4px_14px_rgba(255,182,39,0.4)] disabled:opacity-40"
         >
           {t('charge')} · Rs {subtotal.toLocaleString('en-PK')}
         </button>
@@ -152,7 +152,7 @@ export default function Billing() {
 
       {toast && (
         <div className="fixed bottom-24 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="bg-primary text-white px-4 py-2 rounded-full text-sm shadow-lg animate-pop">{toast}</div>
+          <div className="bg-secondary text-white px-5 py-2.5 rounded-full text-sm font-semibold shadow-xl animate-toast">{toast}</div>
         </div>
       )}
 

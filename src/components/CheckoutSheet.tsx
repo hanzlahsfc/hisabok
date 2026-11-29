@@ -28,6 +28,7 @@ export default function CheckoutSheet({
   const [cashReceived, setCashReceived] = useState('')
   const [showQr, setShowQr] = useState<string | null>(null)
   const [qrImg, setQrImg] = useState('')
+  const [genMode, setGenMode] = useState(false)
 
   const discountAmount = useMemo(() => {
     if (discountType === 'pct') return (subtotal * discountValue) / 100
@@ -134,9 +135,26 @@ export default function CheckoutSheet({
 
         {payMethod === 'qr' && (
           <div className="mb-4">
-            {payOpts.length === 0 ? (
+            {settings.qrImage && !genMode ? (
+              <div className="bg-white rounded-2xl border border-border p-4 text-center animate-pop shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={settings.qrImage} alt={t('paymentQr')} className="mx-auto w-52 h-52 object-contain" />
+                <div className="mt-2 text-lg font-extrabold text-primary">
+                  Rs {total.toLocaleString('en-PK')}
+                </div>
+                <div className="text-xs text-muted-foreground">{t('scanToPay')}</div>
+                {payOpts.length > 0 && (
+                  <button onClick={() => setGenMode(true)} className="mt-2 text-xs text-primary font-semibold cursor-pointer underline">
+                    {t('useGeneratedQr')}
+                  </button>
+                )}
+                <button onClick={() => finish('qr')} className="mt-3 w-full py-3.5 rounded-xl bg-accent text-primary-dark font-extrabold cursor-pointer">
+                  {t('paymentDone')}
+                </button>
+              </div>
+            ) : payOpts.length === 0 && !settings.qrImage ? (
               <p className="text-sm text-muted-foreground bg-muted rounded-xl p-3">
-                {t('paymentQr')} — {t('settings')} {t('optional')}
+                {t('paymentQr')} — {t('settings')}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
@@ -144,7 +162,7 @@ export default function CheckoutSheet({
                   <button
                     key={o.id}
                     onClick={() => showQrFor(o.payload)}
-                    className="border border-border rounded-xl p-3 text-start cursor-pointer hover:border-accent"
+                    className="border border-border rounded-xl p-3 text-start cursor-pointer hover:border-primary"
                   >
                     <div className="font-semibold text-sm">{o.label}</div>
                     <div className="text-xs text-muted-foreground truncate">{o.detail}</div>
@@ -161,7 +179,7 @@ export default function CheckoutSheet({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrImg} alt="Payment QR" className="mx-auto w-56 h-56" />
             <div className="text-xs break-all text-muted-foreground mt-2">{showQr.slice(0, 80)}…</div>
-            <button onClick={() => finish('qr')} className="mt-3 w-full py-3 rounded-xl bg-accent text-white font-bold cursor-pointer">
+            <button onClick={() => finish('qr')} className="mt-3 w-full py-3 rounded-xl bg-accent text-primary-dark font-bold cursor-pointer">
               {t('paymentDone')}
             </button>
           </div>
@@ -174,7 +192,7 @@ export default function CheckoutSheet({
           {payMethod !== 'qr' && (
             <button
               onClick={() => finish(payMethod)}
-              className="flex-1 py-3.5 rounded-xl bg-accent text-white font-bold cursor-pointer"
+              className="flex-1 py-3.5 rounded-xl bg-accent text-primary-dark font-bold cursor-pointer"
             >
               {t('save')} — Rs {total.toLocaleString('en-PK')}
             </button>

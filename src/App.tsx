@@ -35,13 +35,15 @@ export default function App() {
 
   return (
     <div id="app-root" className="min-h-dvh flex flex-col max-w-lg mx-auto bg-background">
-      <header className="sticky top-0 z-40 bg-primary text-white px-4 py-3 flex items-center justify-between safe-top">
-        <div>
-          <div className="font-bold text-lg leading-tight">{shopName || t('appName')}</div>
-          <div className="text-[11px] text-slate-300">{t('appName')} · {t('tagline')}</div>
-        </div>
-        <div className="w-9 h-9 rounded-xl bg-accent grid place-items-center font-bold text-white" aria-hidden="true">
-          ह
+      <header className="sticky top-0 z-40 bg-primary/95 backdrop-blur-md text-white px-4 pt-4 pb-3.5 safe-top shadow-[0_2px_12px_rgba(200,16,46,0.25)]">
+        <div className="max-w-lg mx-auto flex items-center justify-between">
+          <div>
+            <div className="font-extrabold text-[22px] leading-tight tracking-tight">{shopName || t('appName')}</div>
+            <div className="text-[11px] text-red-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
+          </div>
+          <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center font-extrabold text-primary-dark shadow-inner" aria-hidden="true">
+            ह
+          </div>
         </div>
       </header>
 
@@ -52,18 +54,20 @@ export default function App() {
         {tab === 'settings' && <SettingsScreen />}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border" aria-label="Main">
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-md border-t border-border" aria-label="Main">
         <div className="max-w-lg mx-auto grid grid-cols-4">
           {TABS.map((tb) => (
             <button
               key={tb.id}
               onClick={() => setTab(tb.id)}
               aria-current={tab === tb.id ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium cursor-pointer transition-colors min-h-[56px] justify-center ${
-                tab === tb.id ? 'text-accent' : 'text-muted-foreground'
+              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold cursor-pointer min-h-[58px] justify-center rounded-t-xl transition-all ${
+                tab === tb.id ? 'text-primary' : 'text-muted-foreground'
               }`}
             >
-              <Icon d={tb.icon} />
+              <span className={`transition-transform duration-200 ${tab === tb.id ? 'scale-110 -translate-y-0.5' : ''}`}>
+                <Icon d={tb.icon} />
+              </span>
               {t(tb.key)}
             </button>
           ))}

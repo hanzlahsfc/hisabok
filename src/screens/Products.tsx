@@ -81,7 +81,7 @@ export default function Products() {
           placeholder={t('search')}
           className="flex-1 border border-border rounded-xl px-3 py-3 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-accent"
         />
-        <button onClick={() => setEdit('new')} className="px-4 rounded-xl bg-accent text-white font-semibold text-sm cursor-pointer">
+        <button onClick={() => setEdit('new')} className="px-4 rounded-xl bg-accent text-primary-dark font-semibold text-sm cursor-pointer">
           + {t('addItem')}
         </button>
       </div>

@@ -57,6 +57,7 @@ export interface Settings {
   bankIban: string
   bankTitle: string
   paymentLinkTemplate: string // e.g. https://...?amount={amount}
+  qrImage: string // dataURL of uploaded merchant QR (JazzCash/EasyPaisa/bank)
   currency: string
   language: 'en' | 'ur'
 }
