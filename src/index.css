@@ -162,3 +162,12 @@ button:disabled { opacity: 0.45; }
   .animate-pop, .animate-slide-up, .animate-fade, .animate-toast { animation: none; }
   button, [role="button"], a { transition: none; }
 }
+
+/* skeleton shimmer */
+@keyframes shimmer { 0% { background-position: -400px 0 } 100% { background-position: 400px 0 } }
+.skeleton {
+  background: linear-gradient(90deg, #eceef0 25%, #f5f6f7 50%, #eceef0 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 12px;
+}

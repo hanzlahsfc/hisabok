@@ -7,6 +7,7 @@ import ItemModal, { type ItemForm } from '../components/ItemModal'
 import CheckoutSheet from '../components/CheckoutSheet'
 import ReceiptModal from '../components/ReceiptModal'
 import { unitLabel, emojiOf } from '../lib/bill'
+import { Skeleton, useSkeleton } from '../components/Skeleton'
 
 export default function Billing() {
   const { t, lang } = useLang()
@@ -21,6 +22,7 @@ export default function Billing() {
   const [receipt, setReceipt] = useState<Bill | null>(null)
   const [query, setQuery] = useState('')
   const [toast, setToast] = useState('')
+  const loading = useSkeleton(450)
 
   const subtotal = useMemo(() => Math.round(cart.reduce((a, l) => a + calcAmount(l), 0) * 100) / 100, [cart])
 
@@ -113,7 +115,18 @@ export default function Billing() {
 
       <div className="lg:grid lg:grid-cols-[1fr_330px] lg:gap-4 lg:items-start">
       <div>
-      {/* cart */}
+      {loading ? (
+        <div className="card-ios p-3 space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="flex-1 h-10" />
+              <Skeleton className="w-24 h-10" />
+              <Skeleton className="w-16 h-6" />
+            </div>
+          ))}
+        </div>
+      ) : (
+      /* cart */
       <div className="card-ios overflow-hidden">
         {cart.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground text-sm">{t('emptyCart')}</div>
@@ -150,6 +163,7 @@ export default function Billing() {
           </ul>
         )}
       </div>
+      )}
 
       {/* actions */}
       <div className="grid grid-cols-3 gap-2 mt-3">

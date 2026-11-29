@@ -43,8 +43,6 @@ export default function App() {
   const shopName = useStore((s) => s.settings.shopName)
   const sessionUserId = useStore((s) => s.sessionUserId)
 
-  if (!sessionUserId) return <Auth />
-
   const toggleDemo = () => {
     if (demoMode) {
       if (confirm('Exit demo mode? Demo data stays on this device.')) clearDemo()
@@ -60,6 +58,8 @@ export default function App() {
     document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'
     document.documentElement.lang = lang === 'ur' ? 'ur' : 'en'
   }, [lang])
+
+  if (!sessionUserId) return <Auth />
 
   return (
     <div id="app-root" className="min-h-dvh bg-background lg:ps-64">

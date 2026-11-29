@@ -7,6 +7,7 @@ import { renderBarcode, randomBarcode } from '../lib/labels'
 import { printTag } from '../lib/labelpos'
 import { anyPrinterConnected } from '../lib/printer'
 import { unitLabel, emojiOf } from '../lib/bill'
+import { Skeleton, useSkeleton } from '../components/Skeleton'
 
 function BarcodeSvg({ value, height = 36 }: { value: string; height?: number }) {
   const ref = useRef<SVGSVGElement>(null)
@@ -24,6 +25,7 @@ export default function Products() {
   const [edit, setEdit] = useState<Product | 'new' | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [labelSize, setLabelSize] = useState<'small' | 'medium'>('small')
+  const loading = useSkeleton(450)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -94,7 +96,18 @@ export default function Products() {
       </div>
 
       <ul className="space-y-2">
-        {filtered.map((p, i) => (
+        {loading
+          ? [0, 1, 2, 3, 4].map((i) => (
+              <li key={i} className="bg-card border border-border rounded-2xl p-3 flex items-center gap-3">
+                <Skeleton className="w-8 h-8 rounded-lg" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+                <Skeleton className="w-14 h-8" />
+              </li>
+            ))
+          : filtered.map((p, i) => (
           <li key={p.id} className="bg-card border border-border rounded-2xl p-3 flex items-center gap-3 animate-fade" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
             <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t('selectAll')} />
             <div className="flex-1 min-w-0">
