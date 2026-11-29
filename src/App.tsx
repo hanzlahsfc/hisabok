@@ -25,8 +25,22 @@ function Icon({ d, size = 22 }: { d: string; size?: number }) {
 export default function App() {
   const [tab, setTab] = useState('billing')
   const lang = useStore((s) => s.settings.language)
+  const demoMode = useStore((s) => s.demoMode)
+  const loadDemo = useStore((s) => s.loadDemo)
+  const clearDemo = useStore((s) => s.clearDemo)
   const { t } = useLang()
   const shopName = useStore((s) => s.settings.shopName)
+
+  const toggleDemo = () => {
+    if (demoMode) {
+      if (confirm('Exit demo mode? Demo data stays on this device.')) clearDemo()
+    } else {
+      if (confirm('Load demo data? This replaces current products and bills on this device.')) {
+        loadDemo()
+        setTab('billing')
+      }
+    }
+  }
 
   useEffect(() => {
     document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'
@@ -44,10 +58,23 @@ export default function App() {
             <div className="font-extrabold text-[22px] leading-tight tracking-[-0.02em]">{shopName || t('appName')}</div>
             <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center shadow-[0_2px_10px_rgba(0,0,0,0.15)]" aria-hidden="true">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleDemo}
+              className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-full cursor-pointer transition-all ${
+                demoMode
+                  ? 'bg-accent text-secondary'
+                  : 'bg-white/15 text-white/90 border border-white/25 hover:bg-white/25'
+              }`}
+              title="Demo mode"
+            >
+              {demoMode ? 'DEMO ✕' : 'DEMO'}
+            </button>
+            <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center shadow-[0_2px_10px_rgba(0,0,0,0.15)]" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>
             </svg>
+          </div>
           </div>
         </div>
       </header>

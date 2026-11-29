@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Bill, CartLine, Product, Settings, Unit } from './types'
+import { demoBills, demoProducts } from './lib/demo'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 
@@ -10,6 +11,7 @@ interface State {
   bills: Bill[]
   settings: Settings
   billSeq: number
+  demoMode: boolean
   // actions
   addProduct: (p: Omit<Product, 'id' | 'active'> & { id?: string }) => Product
   updateProduct: (id: string, patch: Partial<Product>) => void
@@ -23,6 +25,8 @@ interface State {
   checkout: (payMethod: Bill['payMethod'], discountType: Bill['discountType'], discountValue: number, customer?: string) => Bill
   updateSettings: (patch: Partial<Settings>) => void
   importAll: (data: { products: Product[]; bills: Bill[]; settings: Settings; billSeq: number }) => void
+  loadDemo: () => void
+  clearDemo: () => void
   resetAll: () => void
 }
 
@@ -64,6 +68,7 @@ export const useStore = create<State>()(
       cart: [],
       bills: [],
       billSeq: 1,
+      demoMode: false,
       settings: defaultSettings,
 
       addProduct: (p) => {
@@ -163,7 +168,28 @@ export const useStore = create<State>()(
 
       importAll: (data) => set({ ...data }),
 
-      resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, settings: defaultSettings }),
+      loadDemo: () => {
+        const products = demoProducts()
+        const bills = demoBills(products)
+        set({
+          products,
+          bills,
+          cart: [],
+          billSeq: bills.length + 1,
+          demoMode: true,
+          settings: {
+            ...defaultSettings,
+            shopName: 'Al-Barkat General Store',
+            phone: '0300-1234567',
+            address: 'Main Bazaar, Lahore',
+            footer: 'Shukriya! Visit again',
+          },
+        })
+      },
+
+      clearDemo: () => set({ demoMode: false }),
+
+      resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, demoMode: false, settings: defaultSettings }),
     }),
     { name: 'hisabok-store' },
   ),
