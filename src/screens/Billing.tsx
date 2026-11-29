@@ -62,7 +62,7 @@ export default function Billing() {
       <div className="flex gap-2 mb-3">
         <button
           onClick={() => setScanOpen(true)}
-          className="flex items-center gap-2 bg-primary text-white rounded-2xl px-4 py-3.5 font-bold cursor-pointer min-h-[52px] shadow-[0_4px_14px_rgba(200,16,46,0.35)]"
+          className="flex items-center gap-2 bg-primary text-white rounded-2xl px-4 py-3.5 font-bold cursor-pointer min-h-[52px] shadow-[0_4px_14px_rgba(23,128,125,0.3)]"
           aria-label={t('scan')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2m4-4h6m-3-3v6"/></svg>
@@ -101,10 +101,10 @@ export default function Billing() {
           <div className="p-8 text-center text-muted-foreground text-sm">{t('emptyCart')}</div>
         ) : (
           <ul className="divide-y divide-border">
-            {cart.map((l) => {
+            {cart.map((l, i) => {
               const amount = calcAmount(l)
               return (
-                <li key={l.key} className="px-3 py-2.5 flex items-center gap-2">
+                <li key={l.key} className="px-3 py-2.5 flex items-center gap-2 animate-fade" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-sm truncate">{l.name}</div>
                     <div className="text-xs text-muted-foreground">

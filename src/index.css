@@ -112,16 +112,22 @@ button:disabled { opacity: 0.45; }
     padding: 4mm;
   }
   #label-print .label {
-    border: 1px dashed #999;
+    border: 1.5px solid #14161a;
+    border-radius: 2mm;
     padding: 2mm;
     text-align: center;
     page-break-inside: avoid;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
   #label-print .label.small { width: 38mm; height: 25mm; }
-  #label-print .label.medium { width: 50mm; height: 30mm; }
-  #label-print .lname { font-size: 9px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #label-print .label.medium { width: 50mm; height: 32mm; }
+  #label-print .lname { font-size: 9px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #label-print .lprice-big { font-size: 13px; font-weight: 800; color: #17807d; }
+  #label-print .label.medium .lprice-big { font-size: 16px; }
   #label-print svg { max-width: 100%; }
-  #label-print .lprice { font-size: 9px; }
+  #label-print .lunit { font-size: 8px; color: #636b76; }
 }
 @media screen {
   #label-print { display: none; }

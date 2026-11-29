@@ -44,38 +44,50 @@ export default function App() {
             <div className="font-extrabold text-[22px] leading-tight tracking-[-0.02em]">{shopName || t('appName')}</div>
             <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center font-extrabold text-secondary shadow-[0_2px_10px_rgba(0,0,0,0.15)]" aria-hidden="true">
-            ह
+          <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center shadow-[0_2px_10px_rgba(0,0,0,0.15)]" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>
+            </svg>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 pb-24">
-        {tab === 'billing' && <Billing />}
-        {tab === 'products' && <Products />}
-        {tab === 'history' && <History />}
-        {tab === 'settings' && <SettingsScreen />}
+      <main className="flex-1 pb-28" key={tab}>
+        <div className="animate-fade h-full">
+          {tab === 'billing' && <Billing />}
+          {tab === 'products' && <Products />}
+          {tab === 'history' && <History />}
+          {tab === 'settings' && <SettingsScreen />}
+        </div>
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-md border-t border-border" aria-label="Main">
-        <div className="max-w-lg mx-auto grid grid-cols-4">
-          {TABS.map((tb) => (
-            <button
-              key={tb.id}
-              onClick={() => setTab(tb.id)}
-              aria-current={tab === tb.id ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold cursor-pointer min-h-[58px] justify-center rounded-t-xl transition-all ${
-                tab === tb.id ? 'text-primary' : 'text-muted-foreground'
-              }`}
-            >
-              <span className={`transition-transform duration-200 ${tab === tb.id ? 'scale-110 -translate-y-0.5' : ''}`}>
-                <Icon d={tb.icon} />
-              </span>
-              {t(tb.key)}
-            </button>
-          ))}
+      {/* floating pill nav */}
+      <nav className="fixed bottom-4 inset-x-4 z-40" aria-label="Main">
+        <div className="max-w-lg mx-auto">
+          <div className="bg-white/90 backdrop-blur-xl border border-border rounded-[26px] shadow-[0_12px_40px_rgba(20,22,26,0.16)] grid grid-cols-4 px-2 py-2">
+            {TABS.map((tb) => {
+              const active = tab === tb.id
+              return (
+                <button
+                  key={tb.id}
+                  onClick={() => setTab(tb.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className="relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold cursor-pointer rounded-[18px] transition-all duration-200"
+                >
+                  <span
+                    className={`grid place-items-center w-11 h-7 rounded-full transition-all duration-300 ${
+                      active ? 'bg-primary text-white shadow-[0_4px_12px_rgba(23,128,125,0.4)] -translate-y-0.5' : 'text-muted-foreground'
+                    }`}
+                  >
+                    <Icon d={tb.icon} size={20} />
+                  </span>
+                  <span className={active ? 'text-primary' : 'text-muted-foreground'}>{t(tb.key)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="h-[env(safe-area-inset-bottom)]" />
         </div>
-        <div className="h-[env(safe-area-inset-bottom)]" />
       </nav>
     </div>
   )

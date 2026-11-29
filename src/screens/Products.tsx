@@ -51,8 +51,9 @@ export default function Products() {
       .map(
         (p) => `<div class="label ${labelSize}">
           <div class="lname">${p.name}</div>
+          <div class="lprice-big">Rs ${p.price}</div>
           <svg data-barcode="${p.barcode}"></svg>
-          <div class="lprice">Rs ${p.price} / ${unitLabel(p.unit, lang)}</div>
+          <div class="lunit">${unitLabel(p.unit, lang)}</div>
         </div>`,
       )
       .join('')
@@ -102,8 +103,8 @@ export default function Products() {
       </div>
 
       <ul className="space-y-2">
-        {filtered.map((p) => (
-          <li key={p.id} className="bg-card border border-border rounded-xl p-3 flex items-center gap-3">
+        {filtered.map((p, i) => (
+          <li key={p.id} className="bg-card border border-border rounded-2xl p-3 flex items-center gap-3 animate-fade" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
             <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t('selectAll')} />
             <div className="flex-1 min-w-0">
               <div className="font-medium text-sm truncate">{p.name}</div>
