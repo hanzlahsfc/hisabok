@@ -3,6 +3,17 @@ import { dict, type Lang } from '../i18n'
 
 const t = (lang: Lang) => dict[lang]
 
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{2190}-\u{21FF}\u{2300}-\u{23FF}]/gu
+
+export function stripEmoji(s: string) {
+  return s.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim()
+}
+
+export function emojiOf(name: string): string {
+  const m = name.match(/^\s*(\p{Extended_Pictographic})/u)
+  return m ? m[1] : ''
+}
+
 export function fmt(n: number, currency = 'PKR') {
   return `${currency === 'PKR' ? 'Rs' : currency} ${n.toLocaleString('en-PK', { maximumFractionDigits: 2 })}`
 }
@@ -30,7 +41,7 @@ export function billText(bill: Bill, s: Settings) {
   rows.push(line)
   for (const it of bill.items) {
     const qtyStr = it.unit === 'kg' || it.unit === 'g' ? `${it.qty} ${unitLabel(it.unit, lang)}` : `${it.qty}×`
-    rows.push(`${it.name}`)
+    rows.push(stripEmoji(it.name))
     rows.push(`  ${qtyStr} @ ${cur} ${it.price}   = ${cur} ${it.amount}`)
   }
   rows.push(line)
@@ -54,7 +65,7 @@ export function billHtml(bill: Bill, s: Settings) {
   const rows = bill.items
     .map(
       (it) => `<tr>
-        <td>${it.name}<br/><span style="font-size:10px">${it.qty} ${unitLabel(it.unit, lang)} × ${cur} ${it.price}</span></td>
+        <td>${stripEmoji(it.name)}<br/><span style="font-size:10px">${it.qty} ${unitLabel(it.unit, lang)} × ${cur} ${it.price}</span></td>
         <td style="text-align:right;white-space:nowrap">${cur} ${it.amount}</td>
       </tr>`,
     )

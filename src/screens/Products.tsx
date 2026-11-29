@@ -4,7 +4,9 @@ import { useLang } from '../useLang'
 import type { Product } from '../types'
 import ItemModal, { type ItemForm } from '../components/ItemModal'
 import { renderBarcode, randomBarcode } from '../lib/labels'
-import { unitLabel } from '../lib/bill'
+import { printTag } from '../lib/labelpos'
+import { anyPrinterConnected } from '../lib/printer'
+import { unitLabel, emojiOf } from '../lib/bill'
 
 function BarcodeSvg({ value, height = 36 }: { value: string; height?: number }) {
   const ref = useRef<SVGSVGElement>(null)
@@ -44,33 +46,17 @@ export default function Products() {
       return n
     })
 
-  const printLabels = () => {
+  const printLabels = async () => {
+    if (!anyPrinterConnected()) {
+      alert('Connect a label printer first (Settings → Thermal Printer)')
+      return
+    }
     const ids = selected.size ? [...selected] : filtered.map((p) => p.id)
     const items = products.filter((p) => ids.includes(p.id) && p.barcode)
-    const html = items
-      .map(
-        (p) => `<div class="label ${labelSize}">
-          <div class="lname">${p.name}</div>
-          <div class="lprice-big">Rs ${p.price}</div>
-          <svg data-barcode="${p.barcode}"></svg>
-          <div class="lunit">${unitLabel(p.unit, lang)}</div>
-        </div>`,
-      )
-      .join('')
-    const host = document.createElement('div')
-    host.id = 'label-print'
-    host.innerHTML = html
-    document.body.appendChild(host)
-    // render barcodes after mount
-    host.querySelectorAll('svg[data-barcode]').forEach((svg) => {
-      renderBarcode(svg as SVGSVGElement, (svg as SVGSVGElement).dataset.barcode || '')
-    })
-    document.body.classList.add('label-print')
-    setTimeout(() => window.print(), 300)
-    setTimeout(() => {
-      host.remove()
-      document.body.classList.remove('label-print')
-    }, 1000)
+    for (const p of items) {
+      try { await printTag(p, lang) } catch (e) { console.warn('label print failed', e) }
+    }
+    setSelected(new Set())
   }
 
   return (
@@ -97,7 +83,12 @@ export default function Products() {
           <option value="small">{t('labelSmall')}</option>
           <option value="medium">{t('labelMedium')}</option>
         </select>
-        <button onClick={printLabels} className="ml-auto px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold cursor-pointer">
+        <button
+          onClick={() => void printLabels()}
+          disabled={!anyPrinterConnected()}
+          title={anyPrinterConnected() ? '' : 'Connect a printer in Settings first'}
+          className="ml-auto px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+        >
           {t('printLabels')}
         </button>
       </div>
@@ -107,7 +98,10 @@ export default function Products() {
           <li key={p.id} className="bg-card border border-border rounded-2xl p-3 flex items-center gap-3 animate-fade" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
             <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t('selectAll')} />
             <div className="flex-1 min-w-0">
-              <div className="font-medium text-sm truncate">{p.name}</div>
+              <div className="font-medium text-sm truncate">
+                {emojiOf(p.name) && <span className="text-base me-1">{emojiOf(p.name)}</span>}
+                {p.name.replace(emojiOf(p.name), '')}
+              </div>
               <div className="text-xs text-muted-foreground">
                 Rs {p.price}/{unitLabel(p.unit, lang)}
                 {p.barcode ? ` · ${p.barcode}` : ` · ${t('noBarcode')}`}

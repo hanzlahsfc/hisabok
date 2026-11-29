@@ -40,6 +40,9 @@ interface State {
 const defaultSettings: Settings = {
   shopId: '',
   shopName: 'My Shop',
+  shopLogo: '',
+  receiptTransport: '',
+  labelTransport: '',
   phone: '',
   address: '',
   footer: 'Thank you! / شکریہ',

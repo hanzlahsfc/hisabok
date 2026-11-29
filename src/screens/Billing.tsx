@@ -6,7 +6,7 @@ import ScanModal from '../components/ScanModal'
 import ItemModal, { type ItemForm } from '../components/ItemModal'
 import CheckoutSheet from '../components/CheckoutSheet'
 import ReceiptModal from '../components/ReceiptModal'
-import { unitLabel } from '../lib/bill'
+import { unitLabel, emojiOf } from '../lib/bill'
 
 export default function Billing() {
   const { t, lang } = useLang()
@@ -164,7 +164,10 @@ export default function Billing() {
                 onClick={() => addToCart(p)}
                 className="text-start bg-muted/60 hover:bg-primary/5 border border-border/70 rounded-2xl p-3 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="text-[13px] font-bold leading-tight line-clamp-2">{p.name}</div>
+                <div className="text-[13px] font-bold leading-tight line-clamp-2">
+                  {emojiOf(p.name) && <span className="text-base me-1">{emojiOf(p.name)}</span>}
+                  {p.name.replace(emojiOf(p.name), '')}
+                </div>
                 <div className="text-xs text-primary font-extrabold mt-1">Rs {p.price}<span className="text-muted-foreground font-medium">/{unitLabel(p.unit, lang)}</span></div>
               </button>
             ))}

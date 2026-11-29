@@ -57,6 +57,9 @@ export interface ShopUser {
 export interface Settings {
   shopId: string // unique tenant id — isolates this shop's cloud data
   shopName: string
+  shopLogo: string // dataURL logo shown on receipts
+  receiptTransport: '' | 'usb' | 'bt' // which connected printer prints receipts
+  labelTransport: '' | 'usb' | 'bt' // which connected printer prints tag labels
   phone: string
   address: string
   footer: string

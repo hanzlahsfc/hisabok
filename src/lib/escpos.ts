@@ -51,12 +51,16 @@ function escPosText(lines: string[]): Uint8Array {
   return out
 }
 
-export async function printLines(lines: string[]): Promise<void> {
-  if (!device || iface === null) throw new Error('No printer connected')
-  const data = escPosText(lines)
-  // send in 4KB chunks
+export async function usbSendRaw(data: Uint8Array): Promise<void> {
+  if (!device || iface === null) throw new Error('No USB printer connected')
   for (let i = 0; i < data.length; i += 4096) {
     const chunk = new Uint8Array(data.slice(i, i + 4096))
     await device.transferOut(iface, chunk)
   }
+}
+
+export async function printLines(lines: string[]): Promise<void> {
+  if (!device || iface === null) throw new Error('No printer connected')
+  const data = escPosText(lines)
+  await usbSendRaw(data)
 }
