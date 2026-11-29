@@ -169,7 +169,7 @@ export default function Billing() {
 
       {/* actions */}
       <div className="grid grid-cols-3 gap-2 mt-3">
-        <button onClick={() => setItemOpen(true)} className="py-3.5 rounded-2xl bg-secondary text-white font-bold text-sm cursor-pointer shadow-sm">
+        <button onClick={() => setItemOpen(true)} className="py-3.5 rounded-2xl bg-primary/10 text-primary font-bold text-sm cursor-pointer">
           + {t('customItem')}
         </button>
         <button onClick={clearCart} disabled={cart.length === 0} className="py-3.5 rounded-2xl bg-card border border-border font-bold text-sm cursor-pointer disabled:opacity-40">
