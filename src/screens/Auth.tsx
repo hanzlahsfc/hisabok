@@ -14,19 +14,31 @@ export default function Auth() {
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const doLogin = async () => {
-    if (selected && (await login(selected, pin))) return
-    setError('Wrong PIN')
-    setPin('')
+    if (busy) return
+    setBusy(true)
+    try {
+      if (selected && (await login(selected, pin))) return
+      setError('Wrong PIN')
+      setPin('')
+    } finally { setBusy(false) }
   }
 
   const doCreate = async () => {
+    if (busy) return
     if (!name.trim()) return setError('Enter your name')
     if (pin.length < 4) return setError('PIN must be 4+ digits')
     if (pin !== pin2) return setError('PINs do not match')
-    const u = await createUser(name, pin, users.length === 0 ? 'owner' : 'staff')
-    await login(u.id, pin)
+    setBusy(true)
+    setError('')
+    try {
+      const u = await createUser(name, pin, users.length === 0 ? 'owner' : 'staff')
+      await login(u.id, pin)
+    } catch (e) {
+      setError((e as Error).message || 'Something went wrong')
+    } finally { setBusy(false) }
   }
 
   return (
@@ -67,8 +79,8 @@ export default function Auth() {
                 className="w-full border border-border rounded-2xl px-4 py-3.5 text-base mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
               />
               {error && <p className="text-sm text-destructive mb-3 font-medium">{error}</p>}
-              <button onClick={() => void doCreate} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg">
-                {users.length ? 'Create & continue' : 'Create account'}
+              <button onClick={() => void doCreate} disabled={busy} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg disabled:opacity-60 active:scale-[0.98] transition-all">
+                {busy ? 'Creating…' : users.length ? 'Create & continue' : 'Create account'}
               </button>
               {users.length > 0 && (
                 <button onClick={() => { setMode('pick'); setError('') }} className="w-full mt-2 py-2 text-sm text-muted-foreground cursor-pointer">
@@ -114,8 +126,8 @@ export default function Auth() {
                 className="w-full border border-border rounded-2xl px-4 py-4 text-center text-2xl tracking-[0.5em] font-bold mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
               />
               {error && <p className="text-sm text-destructive mb-3 font-medium text-center">{error}</p>}
-              <button onClick={() => void doLogin()} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg">
-                {t('billing')}
+              <button onClick={() => void doLogin()} disabled={busy} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg disabled:opacity-60 active:scale-[0.98] transition-all">
+                {busy ? 'Signing in…' : t('billing')}
               </button>
               <button onClick={() => { setMode('pick'); setPin(''); setError('') }} className="w-full mt-2 py-2 text-sm text-muted-foreground cursor-pointer">
                 Back
