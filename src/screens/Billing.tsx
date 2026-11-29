@@ -95,6 +95,8 @@ export default function Billing() {
         </div>
       </div>
 
+      <div className="lg:grid lg:grid-cols-[1fr_330px] lg:gap-4 lg:items-start">
+      <div>
       {/* cart */}
       <div className="card-ios overflow-hidden">
         {cart.length === 0 ? (
@@ -148,6 +150,27 @@ export default function Billing() {
         >
           {t('charge')} · Rs {subtotal.toLocaleString('en-PK')}
         </button>
+      </div>
+      </div>
+
+      {/* quick-add grid — desktop only */}
+      <div className="hidden lg:block">
+        <div className="card-ios p-3">
+          <div className="text-xs font-extrabold text-muted-foreground uppercase tracking-wide mb-2 px-1">{t('products')}</div>
+          <div className="grid grid-cols-2 gap-2 max-h-[62vh] overflow-y-auto pe-1">
+            {products.filter((p) => p.active).map((p) => (
+              <button
+                key={p.id}
+                onClick={() => addToCart(p)}
+                className="text-start bg-muted/60 hover:bg-primary/5 border border-border/70 rounded-2xl p-3 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="text-[13px] font-bold leading-tight line-clamp-2">{p.name}</div>
+                <div className="text-xs text-primary font-extrabold mt-1">Rs {p.price}<span className="text-muted-foreground font-medium">/{unitLabel(p.unit, lang)}</span></div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
       </div>
 
       {toast && (

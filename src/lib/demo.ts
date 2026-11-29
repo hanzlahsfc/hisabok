@@ -16,6 +16,31 @@ const PRODUCTS: Omit<Product, 'id' | 'active'>[] = [
   { name: 'Ketchup 500g', barcode: '8901013', price: 280, cost: 240, unit: 'piece' },
   { name: 'Ghee 1kg', barcode: '8901014', price: 1450, cost: 1380, unit: 'piece' },
   { name: 'Banana (loose)', barcode: '8901015', price: 180, cost: 160, unit: 'kg' },
+  { name: 'Potato (loose)', barcode: '8901016', price: 90, cost: 75, unit: 'kg' },
+  { name: 'Onion (loose)', barcode: '8901017', price: 110, cost: 95, unit: 'kg' },
+  { name: 'Tomato (loose)', barcode: '8901018', price: 140, cost: 120, unit: 'kg' },
+  { name: 'Lentils 1kg', barcode: '8901019', price: 320, cost: 295, unit: 'piece' },
+  { name: 'Flour 10kg', barcode: '8901020', price: 1250, cost: 1180, unit: 'piece' },
+  { name: 'Basmati Rice 5kg', barcode: '8901021', price: 1350, cost: 1280, unit: 'piece' },
+  { name: 'Sugar 5kg', barcode: '8901022', price: 650, cost: 615, unit: 'piece' },
+  { name: 'Oil 5L', barcode: '8901023', price: 2850, cost: 2720, unit: 'piece' },
+  { name: 'Cola 1.5L', barcode: '8901024', price: 220, cost: 185, unit: 'piece' },
+  { name: 'Juice 1L', barcode: '8901025', price: 260, cost: 215, unit: 'piece' },
+  { name: 'Chips 200g', barcode: '8901026', price: 150, cost: 120, unit: 'piece' },
+  { name: 'Biscuits Tea-time', barcode: '8901027', price: 100, cost: 80, unit: 'piece' },
+  { name: 'Detergent 1kg', barcode: '8901028', price: 480, cost: 430, unit: 'piece' },
+  { name: 'Toothpaste', barcode: '8901029', price: 230, cost: 195, unit: 'piece' },
+  { name: 'Notebook A5', barcode: '8901030', price: 120, cost: 85, unit: 'piece' },
+  { name: 'Pen (pack)', barcode: '8901031', price: 90, cost: 60, unit: 'piece' },
+  { name: 'Batteries AA', barcode: '8901032', price: 350, cost: 300, unit: 'piece' },
+  { name: 'Candle', barcode: '8901033', price: 80, cost: 55, unit: 'piece' },
+  { name: 'Salt 1kg', barcode: '8901034', price: 110, cost: 95, unit: 'piece' },
+  { name: 'Turmeric 100g', barcode: '8901035', price: 180, cost: 150, unit: 'piece' },
+  { name: 'Chili Powder 100g', barcode: '8901036', price: 200, cost: 170, unit: 'piece' },
+  { name: 'Ghee 500g', barcode: '8901037', price: 780, cost: 740, unit: 'piece' },
+  { name: 'Cream 200ml', barcode: '8901038', price: 160, cost: 135, unit: 'piece' },
+  { name: 'Yogurt 1kg', barcode: '8901039', price: 380, cost: 350, unit: 'piece' },
+  { name: 'Butter 200g', barcode: '8901040', price: 520, cost: 480, unit: 'piece' },
 ]
 
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -25,7 +50,7 @@ export function demoProducts(): (Product & { id: string })[] {
   return PRODUCTS.map((p, i) => ({ ...p, id: `demo-p${i + 1}`, active: true }))
 }
 
-export function demoBills(products: Product[], count = 90): Bill[] {
+export function demoBills(products: Product[], count = 220): Bill[] {
   const bills: Bill[] = []
   for (let i = 0; i < count; i++) {
     // spread over last 30 days, more recent = more bills

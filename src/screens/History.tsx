@@ -35,7 +35,7 @@ export default function History() {
 
   // daily sales buckets
   const daily = useMemo(() => {
-    const days = range === 'all' ? 14 : parseInt(range)
+    const days = range === 'all' ? 30 : parseInt(range)
     const map = new Map<string, number>()
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000)
@@ -148,12 +148,20 @@ export default function History() {
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="card-ios p-3">
           <h3 className="font-bold text-sm mb-2">{t('paymentSplit')}</h3>
-          {(['cash', 'qr', 'credit'] as const).map((m) => (
-            <div key={m} className="flex justify-between text-xs py-0.5">
-              <span className="text-muted-foreground">{m === 'cash' ? t('payCash') : m === 'qr' ? t('payQr') : t('payCredit')}</span>
-              <span className="font-semibold">Rs {(paySplit[m]?.total ?? 0).toLocaleString('en-PK')}</span>
-            </div>
-          ))}
+          {(['cash', 'qr', 'credit'] as const).map((m, i) => {
+            const e = paySplit[m] ?? { total: 0, count: 0 }
+            const colors = ['#17807d', '#d4f56b', '#c9c3f5']
+            return (
+              <div key={m} className="flex items-center gap-2.5 py-1.5 border-b border-border/60 last:border-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colors[i] }} />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-semibold">{m === 'cash' ? t('payCash') : m === 'qr' ? t('payQr') : t('payCredit')}</div>
+                  <div className="text-[11px] text-muted-foreground">{e.count} {t('bills')}</div>
+                </div>
+                <div className="text-sm font-extrabold text-secondary">Rs {e.total.toLocaleString('en-PK')}</div>
+              </div>
+            )
+          })}
         </div>
         <div className="rounded-2xl p-3 border border-border" style={{ background: 'var(--color-pastel-lavender)' }}>
           <div className="text-[11px] font-bold text-secondary/70">{t('pendingCredit')}</div>

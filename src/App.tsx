@@ -22,6 +22,16 @@ function Icon({ d, size = 22 }: { d: string; size?: number }) {
   )
 }
 
+function LogoMark() {
+  return (
+    <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center shadow-[0_2px_10px_rgba(0,0,0,0.15)] shrink-0" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>
+      </svg>
+    </div>
+  )
+}
+
 export default function App() {
   const [tab, setTab] = useState('billing')
   const lang = useStore((s) => s.settings.language)
@@ -48,48 +58,90 @@ export default function App() {
   }, [lang])
 
   return (
-    <div id="app-root" className="min-h-dvh flex flex-col max-w-lg mx-auto bg-background">
-      <header className="sticky top-0 z-40 text-white px-4 pt-4 pb-5 safe-top relative overflow-hidden"
+    <div id="app-root" className="min-h-dvh bg-background lg:ps-64">
+      {/* ── Desktop sidebar ── */}
+      <aside className="hidden lg:flex fixed inset-y-0 start-0 w-64 flex-col z-40"
+        style={{ background: 'linear-gradient(180deg, #17807d 0%, #0f5f5d 100%)' }}>
+        <div className="blob blob-lime-mint w-56 h-56 -top-16 -end-16 opacity-60" />
+        <div className="p-5 relative">
+          <div className="flex items-center gap-3">
+            <LogoMark />
+            <div className="text-white">
+              <div className="font-extrabold text-lg leading-tight tracking-[-0.02em]">{shopName || t('appName')}</div>
+              <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')}</div>
+            </div>
+          </div>
+        </div>
+        <nav className="flex-1 px-3 space-y-1.5 relative" aria-label="Main">
+          {TABS.map((tb) => {
+            const active = tab === tb.id
+            return (
+              <button
+                key={tb.id}
+                onClick={() => setTab(tb.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold cursor-pointer transition-all duration-200 ${
+                  active ? 'bg-white text-primary shadow-lg' : 'text-white/85 hover:bg-white/10'
+                }`}
+              >
+                <Icon d={tb.icon} size={20} />
+                {t(tb.key)}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="p-4 relative space-y-2">
+          <button
+            onClick={toggleDemo}
+            className={`w-full py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer transition-all ${
+              demoMode ? 'bg-accent text-secondary' : 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
+            }`}
+          >
+            {demoMode ? 'EXIT DEMO' : 'LOAD DEMO DATA'}
+          </button>
+          <div className="text-[10px] text-teal-100/70 text-center font-medium">{t('tagline')}</div>
+        </div>
+      </aside>
+
+      {/* ── Mobile header ── */}
+      <header className="lg:hidden sticky top-0 z-40 text-white px-4 pt-4 pb-5 safe-top relative overflow-hidden"
         style={{ background: 'linear-gradient(135deg, #17807d 0%, #0f5f5d 100%)' }}>
         <div className="blob blob-lime-mint w-[300px] h-[300px] -top-24 -right-20 opacity-70" />
         <div className="blob w-40 h-40 -bottom-16 -left-10" style={{ background: 'radial-gradient(circle, rgba(212,245,107,0.25), transparent 70%)', filter: 'blur(40px)' }} />
         <div className="max-w-lg mx-auto flex items-center justify-between relative">
-          <div>
-            <div className="font-extrabold text-[22px] leading-tight tracking-[-0.02em]">{shopName || t('appName')}</div>
-            <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
+          <div className="flex items-center gap-3">
+            <LogoMark />
+            <div>
+              <div className="font-extrabold text-[20px] leading-tight tracking-[-0.02em]">{shopName || t('appName')}</div>
+              <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleDemo}
-              className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-full cursor-pointer transition-all ${
-                demoMode
-                  ? 'bg-accent text-secondary'
-                  : 'bg-white/15 text-white/90 border border-white/25 hover:bg-white/25'
-              }`}
-              title="Demo mode"
-            >
-              {demoMode ? 'DEMO ✕' : 'DEMO'}
-            </button>
-            <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center shadow-[0_2px_10px_rgba(0,0,0,0.15)]" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>
-            </svg>
-          </div>
-          </div>
+          <button
+            onClick={toggleDemo}
+            className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-full cursor-pointer transition-all ${
+              demoMode ? 'bg-accent text-secondary' : 'bg-white/15 text-white/90 border border-white/25 hover:bg-white/25'
+            }`}
+            title="Demo mode"
+          >
+            {demoMode ? 'DEMO ✕' : 'DEMO'}
+          </button>
         </div>
       </header>
 
-      <main className="flex-1 pb-28" key={tab}>
+      {/* ── Content ── */}
+      <main className="flex-1 pb-28 lg:pb-10" key={tab}>
         <div className="animate-fade h-full">
-          {tab === 'billing' && <Billing />}
-          {tab === 'products' && <Products />}
-          {tab === 'history' && <History />}
-          {tab === 'settings' && <SettingsScreen />}
+          <div className="max-w-lg lg:max-w-6xl mx-auto">
+            {tab === 'billing' && <Billing />}
+            {tab === 'products' && <Products />}
+            {tab === 'history' && <History />}
+            {tab === 'settings' && <SettingsScreen />}
+          </div>
         </div>
       </main>
 
-      {/* floating pill nav */}
-      <nav className="fixed bottom-4 inset-x-4 z-40" aria-label="Main">
+      {/* ── Mobile floating pill nav ── */}
+      <nav className="lg:hidden fixed bottom-4 inset-x-4 z-40" aria-label="Main">
         <div className="max-w-lg mx-auto">
           <div className="bg-white/90 backdrop-blur-xl border border-border rounded-[26px] shadow-[0_12px_40px_rgba(20,22,26,0.16)] grid grid-cols-4 px-2 py-2">
             {TABS.map((tb) => {
