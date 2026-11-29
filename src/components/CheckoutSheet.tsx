@@ -67,7 +67,7 @@ export default function CheckoutSheet({
           <select
             value={discountType}
             onChange={(e) => setDiscountType(e.target.value as typeof discountType)}
-            className="border border-border rounded-xl px-3 py-2.5 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-accent"
+            className="border border-border rounded-xl px-3 py-2.5 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-primary"
             aria-label={t('discount')}
           >
             <option value="none">{t('discount')}: —</option>
@@ -80,12 +80,12 @@ export default function CheckoutSheet({
               value={discountValue || ''}
               onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
               placeholder={discountType === 'pct' ? 'e.g. 10' : 'Rs'}
-              className="flex-1 border border-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              className="flex-1 border border-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           )}
         </div>
         {discountAmount > 0 && (
-          <div className="flex justify-between text-sm text-accent font-medium mb-1">
+          <div className="flex justify-between text-sm text-primary font-medium mb-1">
             <span>{t('discount')}</span>
             <span>-Rs {Math.min(discountAmount, subtotal).toLocaleString('en-PK')}</span>
           </div>
@@ -93,14 +93,14 @@ export default function CheckoutSheet({
 
         <div className="flex justify-between items-baseline border-t border-border pt-2 mt-2 mb-4">
           <span className="font-bold text-lg">{t('total')}</span>
-          <span className="font-bold text-2xl text-accent">Rs {total.toLocaleString('en-PK')}</span>
+          <span className="font-bold text-2xl text-primary">Rs {total.toLocaleString('en-PK')}</span>
         </div>
 
         <input
           value={customer}
           onChange={(e) => setCustomer(e.target.value)}
           placeholder={t('customer')}
-          className="w-full border border-border rounded-xl px-3 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-accent"
+          className="w-full border border-border rounded-xl px-3 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
         />
 
         {/* payment method */}
@@ -110,7 +110,7 @@ export default function CheckoutSheet({
               key={m}
               onClick={() => setPayMethod(m)}
               className={`py-3 rounded-xl font-semibold text-sm cursor-pointer border-2 transition-colors ${
-                payMethod === m ? 'border-accent bg-accent/10 text-accent-dark' : 'border-border text-muted-foreground'
+                payMethod === m ? 'border-primary bg-primary/10 text-secondary' : 'border-border text-muted-foreground'
               }`}
             >
               {m === 'cash' ? t('payCash') : m === 'qr' ? t('payQr') : t('payCredit')}
@@ -125,10 +125,10 @@ export default function CheckoutSheet({
               type="number" inputMode="decimal" min="0" step="any"
               value={cashReceived}
               onChange={(e) => setCashReceived(e.target.value)}
-              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
             />
             {change > 0 && (
-              <div className="text-sm text-accent font-semibold mt-1">{t('change')}: Rs {change.toLocaleString('en-PK')}</div>
+              <div className="text-sm text-primary font-semibold mt-1">{t('change')}: Rs {change.toLocaleString('en-PK')}</div>
             )}
           </div>
         )}
@@ -148,7 +148,7 @@ export default function CheckoutSheet({
                     {t('useGeneratedQr')}
                   </button>
                 )}
-                <button onClick={() => finish('qr')} className="mt-3 w-full py-3.5 rounded-xl bg-accent text-primary-dark font-extrabold cursor-pointer">
+                <button onClick={() => finish('qr')} className="mt-3 w-full py-3.5 rounded-xl bg-accent text-secondary font-extrabold cursor-pointer">
                   {t('paymentDone')}
                 </button>
               </div>
@@ -179,7 +179,7 @@ export default function CheckoutSheet({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrImg} alt="Payment QR" className="mx-auto w-56 h-56" />
             <div className="text-xs break-all text-muted-foreground mt-2">{showQr.slice(0, 80)}…</div>
-            <button onClick={() => finish('qr')} className="mt-3 w-full py-3 rounded-xl bg-accent text-primary-dark font-bold cursor-pointer">
+            <button onClick={() => finish('qr')} className="mt-3 w-full py-3 rounded-xl bg-accent text-secondary font-bold cursor-pointer">
               {t('paymentDone')}
             </button>
           </div>
@@ -192,7 +192,7 @@ export default function CheckoutSheet({
           {payMethod !== 'qr' && (
             <button
               onClick={() => finish(payMethod)}
-              className="flex-1 py-3.5 rounded-xl bg-accent text-primary-dark font-bold cursor-pointer"
+              className="flex-1 py-3.5 rounded-xl bg-accent text-secondary font-bold cursor-pointer"
             >
               {t('save')} — Rs {total.toLocaleString('en-PK')}
             </button>

@@ -51,7 +51,7 @@ export default function ItemModal({
           autoFocus
           value={f.name}
           onChange={(e) => set('name', e.target.value)}
-          className="w-full border border-border rounded-xl px-3 py-3 text-base mb-3 focus:outline-none focus:ring-2 focus:ring-accent"
+          className="w-full border border-border rounded-xl px-3 py-3 text-base mb-3 focus:outline-none focus:ring-2 focus:ring-primary"
         />
 
         <div className="grid grid-cols-2 gap-3">
@@ -61,7 +61,7 @@ export default function ItemModal({
               type="number" inputMode="decimal" min="0" step="any"
               value={f.price || ''}
               onChange={(e) => set('price', parseFloat(e.target.value) || 0)}
-              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div>
@@ -70,7 +70,7 @@ export default function ItemModal({
               type="number" inputMode="decimal" min="0" step="any"
               value={f.cost || ''}
               onChange={(e) => set('cost', parseFloat(e.target.value) || 0)}
-              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
         </div>
@@ -82,7 +82,7 @@ export default function ItemModal({
             <select
               value={f.unit}
               onChange={(e) => set('unit', e.target.value as Unit)}
-              className="w-full border border-border rounded-xl px-3 py-3 text-base bg-card focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full border border-border rounded-xl px-3 py-3 text-base bg-card focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="piece">{t('piece')}</option>
               <option value="kg">{t('kg')} — {t('price')} / kg</option>
@@ -96,14 +96,14 @@ export default function ItemModal({
               type="number" inputMode="decimal" min="0" step="any"
               value={f.qty || ''}
               onChange={(e) => set('qty', parseFloat(e.target.value) || 0)}
-              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
         </div>
 
         <button
           onClick={() => setShowBarcode((v) => !v)}
-          className="mt-4 text-sm text-accent font-medium cursor-pointer"
+          className="mt-4 text-sm text-primary font-medium cursor-pointer"
         >
           {showBarcode ? '▾' : '▸'} {t('barcode')} ({t('optional')})
         </button>
@@ -113,7 +113,7 @@ export default function ItemModal({
               value={f.barcode}
               onChange={(e) => set('barcode', e.target.value)}
               placeholder={t('barcode')}
-              className="flex-1 border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-accent"
+              className="flex-1 border border-border rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
             />
             <button
               onClick={() => set('barcode', randomBarcode())}
@@ -131,7 +131,7 @@ export default function ItemModal({
           <button
             disabled={!valid}
             onClick={() => onSubmit(f)}
-            className="flex-1 py-3.5 rounded-xl bg-accent text-primary-dark font-bold cursor-pointer disabled:opacity-40"
+            className="flex-1 py-3.5 rounded-xl bg-accent text-secondary font-bold cursor-pointer disabled:opacity-40"
           >
             {t('save')}
           </button>

@@ -53,17 +53,17 @@ export default function History() {
       </div>
 
       <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="bg-card border border-border rounded-xl p-3 text-center">
-          <div className="text-xs text-muted-foreground">{t('revenue')}</div>
-          <div className="font-bold text-accent">Rs {stats.revenue.toLocaleString('en-PK')}</div>
+        <div className="rounded-2xl p-3 text-center border border-border" style={{ background: 'var(--color-pastel-mint)' }}>
+          <div className="text-xs font-semibold text-secondary/70">{t('revenue')}</div>
+          <div className="font-extrabold text-secondary">Rs {stats.revenue.toLocaleString('en-PK')}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-3 text-center">
-          <div className="text-xs text-muted-foreground">{t('profit')}</div>
-          <div className="font-bold text-primary">Rs {Math.round(stats.profit).toLocaleString('en-PK')}</div>
+        <div className="rounded-2xl p-3 text-center border border-border" style={{ background: 'var(--color-pastel-butter)' }}>
+          <div className="text-xs font-semibold text-secondary/70">{t('profit')}</div>
+          <div className="font-extrabold text-secondary">Rs {Math.round(stats.profit).toLocaleString('en-PK')}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-3 text-center">
-          <div className="text-xs text-muted-foreground">{t('bills')}</div>
-          <div className="font-bold">{stats.count}</div>
+        <div className="rounded-2xl p-3 text-center border border-border" style={{ background: 'var(--color-pastel-sky)' }}>
+          <div className="text-xs font-semibold text-secondary/70">{t('bills')}</div>
+          <div className="font-extrabold text-secondary">{stats.count}</div>
         </div>
       </div>
       <p className="text-xs text-muted-foreground mb-3">{t('profitHint')}</p>
@@ -74,7 +74,7 @@ export default function History() {
             <button onClick={() => setView(b)} className="w-full text-start cursor-pointer">
               <div className="flex justify-between items-center">
                 <span className="font-semibold text-sm">{t('billNo')} {b.no}</span>
-                <span className="font-bold text-accent">Rs {b.total.toLocaleString('en-PK')}</span>
+                <span className="font-bold text-primary">Rs {b.total.toLocaleString('en-PK')}</span>
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">
                 {new Date(b.date).toLocaleString('en-PK')} · {b.items.length} {t('itemsSold')} ·{' '}

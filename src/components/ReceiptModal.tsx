@@ -54,12 +54,12 @@ export default function ReceiptModal({ bill, settings, onClose }: { bill: Bill |
             <span>{t('subtotal')}</span><span>Rs {bill.subtotal.toLocaleString('en-PK')}</span>
           </div>
           {bill.discountAmount > 0 && (
-            <div className="flex justify-between px-3 py-2 text-accent">
+            <div className="flex justify-between px-3 py-2 text-primary">
               <span>{t('discount')}</span><span>-Rs {bill.discountAmount.toLocaleString('en-PK')}</span>
             </div>
           )}
           <div className="flex justify-between px-3 py-2 font-bold text-base">
-            <span>{t('total')}</span><span className="text-accent">Rs {bill.total.toLocaleString('en-PK')}</span>
+            <span>{t('total')}</span><span className="text-primary">Rs {bill.total.toLocaleString('en-PK')}</span>
           </div>
         </div>
 

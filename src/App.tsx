@@ -35,13 +35,16 @@ export default function App() {
 
   return (
     <div id="app-root" className="min-h-dvh flex flex-col max-w-lg mx-auto bg-background">
-      <header className="sticky top-0 z-40 bg-primary/95 backdrop-blur-md text-white px-4 pt-4 pb-3.5 safe-top shadow-[0_2px_12px_rgba(200,16,46,0.25)]">
-        <div className="max-w-lg mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-40 text-white px-4 pt-4 pb-5 safe-top relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #17807d 0%, #0f5f5d 100%)' }}>
+        <div className="blob blob-lime-mint w-[300px] h-[300px] -top-24 -right-20 opacity-70" />
+        <div className="blob w-40 h-40 -bottom-16 -left-10" style={{ background: 'radial-gradient(circle, rgba(212,245,107,0.25), transparent 70%)', filter: 'blur(40px)' }} />
+        <div className="max-w-lg mx-auto flex items-center justify-between relative">
           <div>
-            <div className="font-extrabold text-[22px] leading-tight tracking-tight">{shopName || t('appName')}</div>
-            <div className="text-[11px] text-red-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
+            <div className="font-extrabold text-[22px] leading-tight tracking-[-0.02em]">{shopName || t('appName')}</div>
+            <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center font-extrabold text-primary-dark shadow-inner" aria-hidden="true">
+          <div className="w-10 h-10 rounded-2xl bg-accent grid place-items-center font-extrabold text-secondary shadow-[0_2px_10px_rgba(0,0,0,0.15)]" aria-hidden="true">
             ह
           </div>
         </div>

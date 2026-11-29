@@ -73,7 +73,7 @@ export default function Billing() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('search')}
-            className="w-full border border-border rounded-xl px-3 py-3.5 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-accent"
+            className="w-full border border-border rounded-xl px-3 py-3.5 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-primary"
           />
           {filtered.length > 0 && (
             <div className="absolute z-30 inset-x-0 top-full mt-1 bg-card border border-border rounded-xl shadow-lg divide-y divide-border">
@@ -117,7 +117,7 @@ export default function Billing() {
                       value={l.qty}
                       inputMode="decimal"
                       onChange={(e) => setQty(l.key, parseFloat(e.target.value) || 0)}
-                      className="w-16 text-center border border-border rounded-lg py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                      className="w-16 text-center border border-border rounded-lg py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                       aria-label={t('qty')}
                     />
                     <button onClick={() => setQty(l.key, Math.round((l.qty + (l.unit === 'g' ? 50 : l.unit === 'kg' ? 0.25 : 1)) * 100) / 100)} className="w-9 h-9 rounded-lg bg-muted font-bold cursor-pointer" aria-label="+">+</button>
@@ -144,7 +144,7 @@ export default function Billing() {
         <button
           onClick={() => setCheckoutOpen(true)}
           disabled={cart.length === 0}
-          className="py-3.5 rounded-2xl bg-accent text-primary-dark font-extrabold text-sm cursor-pointer shadow-[0_4px_14px_rgba(255,182,39,0.4)] disabled:opacity-40"
+          className="py-3.5 rounded-2xl bg-accent text-secondary font-extrabold text-sm cursor-pointer shadow-[0_4px_14px_rgba(23,128,125,0.35)] disabled:opacity-40"
         >
           {t('charge')} · Rs {subtotal.toLocaleString('en-PK')}
         </button>

@@ -47,7 +47,7 @@ export default function SettingsScreen() {
         value={String(settings[k] ?? '')}
         onChange={(e) => set(k, e.target.value)}
         placeholder={placeholder}
-        className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-accent"
+        className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-primary"
       />
     </div>
   )
@@ -126,7 +126,7 @@ export default function SettingsScreen() {
               key={l}
               onClick={() => updateSettings({ language: l })}
               className={`py-3 rounded-xl font-semibold cursor-pointer border-2 ${
-                settings.language === l ? 'border-accent bg-accent/10 text-accent-dark' : 'border-border text-muted-foreground'
+                settings.language === l ? 'border-primary bg-primary/10 text-secondary' : 'border-border text-muted-foreground'
               }`}
             >
               {l === 'en' ? t('english') : t('urdu')}
