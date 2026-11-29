@@ -76,16 +76,18 @@ export default function Billing() {
         </div>
       </div>
 
-      {/* scan + search row */}
+      {/* big centered scan button */}
+      <button
+        onClick={() => setScanOpen(true)}
+        className="w-full max-w-xs mx-auto flex items-center justify-center gap-2.5 bg-primary text-white rounded-[22px] px-6 py-4 font-extrabold text-base cursor-pointer min-h-[60px] shadow-[0_8px_24px_rgba(23,128,125,0.35)] active:scale-[0.97] transition-transform mb-3"
+        aria-label={t('scan')}
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2m4-4h6m-3-3v6"/></svg>
+        {t('scan')}
+      </button>
+
+      {/* search row */}
       <div className="flex gap-2 mb-3">
-        <button
-          onClick={() => setScanOpen(true)}
-          className="flex items-center gap-2 bg-primary text-white rounded-2xl px-4 py-3.5 font-bold cursor-pointer min-h-[52px] shadow-[0_4px_14px_rgba(23,128,125,0.3)]"
-          aria-label={t('scan')}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2m4-4h6m-3-3v6"/></svg>
-          {t('scan')}
-        </button>
         <div className="relative flex-1">
           <input
             value={query}
