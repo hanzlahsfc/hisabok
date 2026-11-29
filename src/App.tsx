@@ -42,6 +42,9 @@ export default function App() {
   const { t } = useLang()
   const shopName = useStore((s) => s.settings.shopName)
   const sessionUserId = useStore((s) => s.sessionUserId)
+  const resumeSession = useStore((s) => s.resumeSession)
+
+  useEffect(() => { resumeSession() }, [resumeSession])
 
   const toggleDemo = () => {
     if (demoMode) {

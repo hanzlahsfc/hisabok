@@ -16,6 +16,7 @@ interface State {
   demoMode: boolean
   users: ShopUser[]
   sessionUserId: string | null
+  lastUserId: string | null // remembered for auto-resume on next launch
   // actions
   addProduct: (p: Omit<Product, 'id' | 'active'> & { id?: string }) => Product
   updateProduct: (id: string, patch: Partial<Product>) => void
@@ -34,6 +35,7 @@ interface State {
   createUser: (name: string, pin: string, role?: ShopUser['role']) => Promise<ShopUser>
   login: (userId: string, pin: string) => Promise<boolean>
   logout: () => void
+  resumeSession: () => void
   resetAll: () => void
 }
 
@@ -82,6 +84,7 @@ export const useStore = create<State>()(
       demoMode: false,
       users: [],
       sessionUserId: null,
+      lastUserId: null,
       settings: defaultSettings,
 
       addProduct: (p) => {
@@ -218,11 +221,17 @@ export const useStore = create<State>()(
         if (!u.pinHash) {
           set((s) => ({ users: s.users.map((x) => (x.id === u.id ? { ...x, pinHash: hash, pin: undefined } : x)) }))
         }
-        set({ sessionUserId: userId })
+        set({ sessionUserId: userId, lastUserId: userId })
         return true
       },
 
-      logout: () => set({ sessionUserId: null }),
+      resumeSession: () => {
+        const { lastUserId, users, sessionUserId } = get()
+        if (sessionUserId || !lastUserId) return
+        if (users.some((u) => u.id === lastUserId)) set({ sessionUserId: lastUserId })
+      },
+
+      logout: () => set({ sessionUserId: null, lastUserId: null }),
 
       resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, demoMode: false, users: [], sessionUserId: null, settings: defaultSettings }),
     }),
