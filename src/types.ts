@@ -48,12 +48,14 @@ export interface Bill {
 export interface ShopUser {
   id: string
   name: string
-  pin: string
+  pinHash?: string // SHA-256; legacy `pin` plaintext migrated on login
+  pin?: string
   role: 'owner' | 'staff'
   createdAt: string
 }
 
 export interface Settings {
+  shopId: string // unique tenant id — isolates this shop's cloud data
   shopName: string
   phone: string
   address: string

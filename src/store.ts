@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import { idbStorage } from './lib/idb'
+import { hashPin } from './lib/auth'
 import type { Bill, CartLine, Product, Settings, ShopUser, Unit } from './types'
 import { demoBills, demoProducts } from './lib/demo'
 
@@ -29,13 +31,14 @@ interface State {
   importAll: (data: { products: Product[]; bills: Bill[]; settings: Settings; billSeq: number }) => void
   loadDemo: () => void
   clearDemo: () => void
-  createUser: (name: string, pin: string, role?: ShopUser['role']) => ShopUser
-  login: (userId: string, pin: string) => boolean
+  createUser: (name: string, pin: string, role?: ShopUser['role']) => Promise<ShopUser>
+  login: (userId: string, pin: string) => Promise<boolean>
   logout: () => void
   resetAll: () => void
 }
 
 const defaultSettings: Settings = {
+  shopId: '',
   shopName: 'My Shop',
   phone: '',
   address: '',
@@ -196,15 +199,22 @@ export const useStore = create<State>()(
 
       clearDemo: () => set({ demoMode: false }),
 
-      createUser: (name, pin, role = 'staff') => {
-        const user: ShopUser = { id: uid(), name: name.trim(), pin, role, createdAt: new Date().toISOString() }
+      createUser: async (name, pin, role = 'staff') => {
+        const user: ShopUser = { id: uid(), name: name.trim(), pinHash: await hashPin(pin), role, createdAt: new Date().toISOString() }
         set((s) => ({ users: [...s.users, user] }))
         return user
       },
 
-      login: (userId, pin) => {
+      login: async (userId, pin) => {
         const u = get().users.find((x) => x.id === userId)
-        if (!u || u.pin !== pin) return false
+        if (!u) return false
+        const hash = await hashPin(pin)
+        // legacy plaintext PIN → upgrade to hash on successful login
+        const ok = u.pinHash ? u.pinHash === hash : u.pin === pin
+        if (!ok) return false
+        if (!u.pinHash) {
+          set((s) => ({ users: s.users.map((x) => (x.id === u.id ? { ...x, pinHash: hash, pin: undefined } : x)) }))
+        }
         set({ sessionUserId: userId })
         return true
       },
@@ -213,6 +223,9 @@ export const useStore = create<State>()(
 
       resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, demoMode: false, users: [], sessionUserId: null, settings: defaultSettings }),
     }),
-    { name: 'hisabok-store' },
+    {
+      name: 'hisabok-store',
+      storage: createJSONStorage(() => idbStorage),
+    },
   ),
 )

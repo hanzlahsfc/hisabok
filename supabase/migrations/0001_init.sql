@@ -1,18 +1,22 @@
 -- Hisabok schema — single-shop POS, anon access (MVP; add auth later for multi-user)
 
 create table if not exists public.products (
-  id text primary key,
+  id text not null,
+  shop_id text not null,
   name text not null,
   barcode text,
   price numeric not null default 0,
   cost numeric not null default 0,
   unit text not null default 'piece',
   active boolean not null default true,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (shop_id, id)
 );
+create index if not exists products_shop_idx on public.products (shop_id);
 
 create table if not exists public.bills (
-  id text primary key,
+  id text not null,
+  shop_id text not null,
   no integer not null,
   date timestamptz not null,
   items jsonb not null default '[]',
@@ -23,12 +27,13 @@ create table if not exists public.bills (
   total numeric not null default 0,
   pay_method text not null default 'cash',
   customer text,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (shop_id, id)
 );
-create index if not exists bills_no_idx on public.bills (no desc);
+create index if not exists bills_shop_no_idx on public.bills (shop_id, no desc);
 
 create table if not exists public.settings (
-  id integer primary key check (id = 1),
+  shop_id text primary key,
   data jsonb not null default '{}',
   updated_at timestamptz not null default now()
 );

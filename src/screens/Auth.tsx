@@ -15,18 +15,18 @@ export default function Auth() {
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
 
-  const doLogin = () => {
-    if (selected && login(selected, pin)) return
+  const doLogin = async () => {
+    if (selected && (await login(selected, pin))) return
     setError('Wrong PIN')
     setPin('')
   }
 
-  const doCreate = () => {
+  const doCreate = async () => {
     if (!name.trim()) return setError('Enter your name')
     if (pin.length < 4) return setError('PIN must be 4+ digits')
     if (pin !== pin2) return setError('PINs do not match')
-    const u = createUser(name, pin, users.length === 0 ? 'owner' : 'staff')
-    login(u.id, pin)
+    const u = await createUser(name, pin, users.length === 0 ? 'owner' : 'staff')
+    await login(u.id, pin)
   }
 
   return (
@@ -67,7 +67,7 @@ export default function Auth() {
                 className="w-full border border-border rounded-2xl px-4 py-3.5 text-base mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
               />
               {error && <p className="text-sm text-destructive mb-3 font-medium">{error}</p>}
-              <button onClick={doCreate} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg">
+              <button onClick={() => void doCreate} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg">
                 {users.length ? 'Create & continue' : 'Create account'}
               </button>
               {users.length > 0 && (
@@ -109,12 +109,12 @@ export default function Auth() {
               <input
                 autoFocus type="password" inputMode="numeric"
                 value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                onKeyDown={(e) => e.key === 'Enter' && doLogin()}
+                onKeyDown={(e) => e.key === 'Enter' && void doLogin()}
                 placeholder="••••"
                 className="w-full border border-border rounded-2xl px-4 py-4 text-center text-2xl tracking-[0.5em] font-bold mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
               />
               {error && <p className="text-sm text-destructive mb-3 font-medium text-center">{error}</p>}
-              <button onClick={doLogin} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg">
+              <button onClick={() => void doLogin()} className="w-full py-4 rounded-2xl bg-primary text-white font-extrabold cursor-pointer shadow-lg">
                 {t('billing')}
               </button>
               <button onClick={() => { setMode('pick'); setPin(''); setError('') }} className="w-full mt-2 py-2 text-sm text-muted-foreground cursor-pointer">
