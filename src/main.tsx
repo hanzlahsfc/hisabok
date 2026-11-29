@@ -8,6 +8,17 @@ import { useStore } from './store'
 
 initSync()
 
+// Surface fatal errors on screen instead of a silent white page
+window.addEventListener('error', (e) => {
+  const el = document.getElementById('root')
+  if (el && !el.hasChildNodes()) {
+    el.innerHTML = `<div style="padding:24px;font-family:sans-serif"><h2>Something went wrong</h2><pre style="white-space:pre-wrap;color:#b91c1c">${String(e.message)}\n${String(e.error?.stack || '')}</pre></div>`
+  }
+})
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('unhandled rejection', e.reason)
+})
+
 // Register SW at module level — must run even if React crashes, otherwise
 // a broken deploy can never self-update and users stay white-screened forever.
 const updateSW = registerSW({
