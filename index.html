@@ -11,6 +11,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // catches even module-load crashes before React mounts
+      window.addEventListener('error', function (e) {
+        var el = document.getElementById('root')
+        if (el && !el.hasChildNodes()) {
+          el.innerHTML = '<div style="padding:24px;font-family:sans-serif"><h2>Something went wrong</h2><pre style="white-space:pre-wrap;color:#b91c1c">' + String(e.message) + '\n' + String((e.error && e.error.stack) || '') + '</pre></div>'
+        }
+      })
+      window.addEventListener('unhandledrejection', function (e) {
+        console.error('unhandled rejection', e.reason)
+      })
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
