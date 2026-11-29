@@ -58,6 +58,22 @@ export default function Billing() {
 
   return (
     <div className="px-4 pt-3">
+      {/* subtotal strip — pastel tiles like History */}
+      <div className="grid grid-cols-3 gap-2 mb-3">
+        <div className="rounded-2xl p-3 text-center border border-border" style={{ background: 'var(--color-pastel-mint)' }}>
+          <div className="text-[11px] font-bold text-secondary/70">{t('subtotal')}</div>
+          <div className="font-extrabold text-secondary text-sm">Rs {subtotal.toLocaleString('en-PK')}</div>
+        </div>
+        <div className="rounded-2xl p-3 text-center border border-border" style={{ background: 'var(--color-pastel-butter)' }}>
+          <div className="text-[11px] font-bold text-secondary/70">{t('qty')}</div>
+          <div className="font-extrabold text-secondary text-sm">{cart.reduce((a, l) => a + l.qty, 0)}</div>
+        </div>
+        <div className="rounded-2xl p-3 text-center border border-border" style={{ background: 'var(--color-pastel-sky)' }}>
+          <div className="text-[11px] font-bold text-secondary/70">{t('total')}</div>
+          <div className="font-extrabold text-secondary text-sm">Rs {subtotal.toLocaleString('en-PK')}</div>
+        </div>
+      </div>
+
       {/* scan + search row */}
       <div className="flex gap-2 mb-3">
         <button
@@ -162,13 +178,14 @@ export default function Billing() {
               <button
                 key={p.id}
                 onClick={() => addToCart(p)}
-                className="text-start bg-muted/60 hover:bg-primary/5 border border-border/70 rounded-2xl p-3 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
+                className="text-start bg-card hover:bg-primary/5 border border-border rounded-2xl p-3 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="text-[13px] font-bold leading-tight line-clamp-2">
-                  {emojiOf(p.name) && <span className="text-base me-1">{emojiOf(p.name)}</span>}
+                  {emojiOf(p.name) && <span className="text-lg me-1">{emojiOf(p.name)}</span>}
                   {p.name.replace(emojiOf(p.name), '')}
                 </div>
-                <div className="text-xs text-primary font-extrabold mt-1">Rs {p.price}<span className="text-muted-foreground font-medium">/{unitLabel(p.unit, lang)}</span></div>
+                <div className="mt-1.5 inline-block text-[11px] font-extrabold text-white bg-primary px-2 py-0.5 rounded-full">Rs {p.price}</div>
+                <span className="text-[10px] text-muted-foreground ms-1">/{unitLabel(p.unit, lang)}</span>
               </button>
             ))}
           </div>
