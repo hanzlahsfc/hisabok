@@ -1,0 +1,108 @@
+import { useRef } from 'react'
+import { useStore } from '../store'
+import { useLang } from '../useLang'
+
+export default function SettingsScreen() {
+  const { t } = useLang()
+  const settings = useStore((s) => s.settings)
+  const { updateSettings, importAll, resetAll } = useStore()
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const set = (k: keyof typeof settings, v: string) => updateSettings({ [k]: v } as never)
+
+  const exportData = () => {
+    const data = {
+      products: useStore.getState().products,
+      bills: useStore.getState().bills,
+      settings: useStore.getState().settings,
+      billSeq: useStore.getState().billSeq,
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'hisabok-backup.json'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  const importData = (file: File) => {
+    const r = new FileReader()
+    r.onload = () => {
+      try {
+        const data = JSON.parse(String(r.result))
+        if (data.products && data.bills) importAll(data)
+        alert('Imported')
+      } catch {
+        alert('Invalid file')
+      }
+    }
+    r.readAsText(file)
+  }
+
+  const Field = ({ k, label, placeholder }: { k: keyof typeof settings; label: string; placeholder?: string }) => (
+    <div className="mb-3">
+      <label className="block text-sm font-medium mb-1">{label}</label>
+      <input
+        value={String(settings[k] ?? '')}
+        onChange={(e) => set(k, e.target.value)}
+        placeholder={placeholder}
+        className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-accent"
+      />
+    </div>
+  )
+
+  return (
+    <div className="px-4 pt-3 pb-6">
+      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h3 className="font-bold mb-3">{t('shopName')}</h3>
+        <Field k="shopName" label={t('shopName')} />
+        <Field k="phone" label={t('phone')} />
+        <Field k="address" label={t('address')} />
+        <Field k="footer" label={t('footerNote')} />
+      </section>
+
+      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h3 className="font-bold mb-1">{t('paymentQr')}</h3>
+        <p className="text-xs text-muted-foreground mb-3">{t('scanToPay')}</p>
+        <Field k="upiId" label={t('upiId')} placeholder="name@bank" />
+        <Field k="jazzcashAccount" label={t('jazzcash')} />
+        <Field k="easypaisaAccount" label={t('easypaisa')} />
+        <Field k="bankIban" label={t('bankIban')} />
+        <Field k="bankTitle" label={t('bankTitle')} />
+        <Field k="paymentLinkTemplate" label={t('paymentLink')} placeholder="https://...?amount={amount}" />
+      </section>
+
+      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h3 className="font-bold mb-3">{t('language')}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {(['en', 'ur'] as const).map((l) => (
+            <button
+              key={l}
+              onClick={() => updateSettings({ language: l })}
+              className={`py-3 rounded-xl font-semibold cursor-pointer border-2 ${
+                settings.language === l ? 'border-accent bg-accent/10 text-accent-dark' : 'border-border text-muted-foreground'
+              }`}
+            >
+              {l === 'en' ? t('english') : t('urdu')}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h3 className="font-bold mb-3">Data</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={exportData} className="py-3 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer">{t('exportData')}</button>
+          <button onClick={() => fileRef.current?.click()} className="py-3 rounded-xl border border-border text-sm font-semibold cursor-pointer">{t('importData')}</button>
+          <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+          <button
+            onClick={() => { if (confirm(t('confirmReset'))) resetAll() }}
+            className="col-span-2 py-3 rounded-xl bg-destructive/10 text-destructive text-sm font-semibold cursor-pointer"
+          >
+            {t('resetAll')}
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}

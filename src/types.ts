@@ -1,0 +1,62 @@
+export type Unit = 'piece' | 'kg' | 'g' | 'rupees'
+
+export interface Product {
+  id: string
+  name: string
+  barcode: string
+  price: number // per unit
+  cost: number // purchase cost per unit (for profit)
+  unit: Unit
+  active: boolean
+}
+
+export interface CartLine {
+  key: string
+  productId?: string
+  name: string
+  unit: Unit
+  qty: number
+  price: number
+  cost: number
+}
+
+export type PayMethod = 'cash' | 'qr' | 'credit'
+
+export interface BillItem {
+  name: string
+  qty: number
+  unit: Unit
+  price: number
+  cost?: number
+  amount: number
+}
+
+export interface Bill {
+  id: string
+  no: number
+  date: string // ISO
+  items: BillItem[]
+  subtotal: number
+  discountType: 'none' | 'pct' | 'flat'
+  discountValue: number
+  discountAmount: number
+  total: number
+  payMethod: PayMethod
+  customer?: string
+}
+
+export interface Settings {
+  shopName: string
+  phone: string
+  address: string
+  footer: string
+  // payment details
+  upiId: string // e.g. merchant@bank — used for upi:// QR
+  jazzcashAccount: string
+  easypaisaAccount: string
+  bankIban: string
+  bankTitle: string
+  paymentLinkTemplate: string // e.g. https://...?amount={amount}
+  currency: string
+  language: 'en' | 'ur'
+}

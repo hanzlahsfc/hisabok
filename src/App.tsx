@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react'
+import { useStore } from './store'
+import { useLang } from './useLang'
+import Billing from './screens/Billing'
+import Products from './screens/Products'
+import History from './screens/History'
+import SettingsScreen from './screens/Settings'
+import type { TKey } from './i18n'
+
+const TABS: { id: string; icon: string; key: TKey }[] = [
+  { id: 'billing', icon: 'M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6', key: 'billing' },
+  { id: 'products', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', key: 'products' },
+  { id: 'history', icon: 'M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0', key: 'history' },
+  { id: 'settings', icon: 'M10.3 4.3a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1 1.7 1.7 0 0 1 2.4 2.4 1.7 1.7 0 0 0 1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1 2.6 1.7 1.7 0 0 1-2.4 2.4 1.7 1.7 0 0 0-2.6 1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1 1.7 1.7 0 0 1-2.4-2.4 1.7 1.7 0 0 0-1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1-2.6 1.7 1.7 0 0 1 2.4-2.4 1.7 1.7 0 0 0 2.6-1', key: 'settings' },
+]
+
+function Icon({ d, size = 22 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+}
+
+export default function App() {
+  const [tab, setTab] = useState('billing')
+  const lang = useStore((s) => s.settings.language)
+  const { t } = useLang()
+  const shopName = useStore((s) => s.settings.shopName)
+
+  useEffect(() => {
+    document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'
+    document.documentElement.lang = lang === 'ur' ? 'ur' : 'en'
+  }, [lang])
+
+  return (
+    <div id="app-root" className="min-h-dvh flex flex-col max-w-lg mx-auto bg-background">
+      <header className="sticky top-0 z-40 bg-primary text-white px-4 py-3 flex items-center justify-between safe-top">
+        <div>
+          <div className="font-bold text-lg leading-tight">{shopName || t('appName')}</div>
+          <div className="text-[11px] text-slate-300">{t('appName')} · {t('tagline')}</div>
+        </div>
+        <div className="w-9 h-9 rounded-xl bg-accent grid place-items-center font-bold text-white" aria-hidden="true">
+          ह
+        </div>
+      </header>
+
+      <main className="flex-1 pb-24">
+        {tab === 'billing' && <Billing />}
+        {tab === 'products' && <Products />}
+        {tab === 'history' && <History />}
+        {tab === 'settings' && <SettingsScreen />}
+      </main>
+
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border" aria-label="Main">
+        <div className="max-w-lg mx-auto grid grid-cols-4">
+          {TABS.map((tb) => (
+            <button
+              key={tb.id}
+              onClick={() => setTab(tb.id)}
+              aria-current={tab === tb.id ? 'page' : undefined}
+              className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium cursor-pointer transition-colors min-h-[56px] justify-center ${
+                tab === tb.id ? 'text-accent' : 'text-muted-foreground'
+              }`}
+            >
+              <Icon d={tb.icon} />
+              {t(tb.key)}
+            </button>
+          ))}
+        </div>
+        <div className="h-[env(safe-area-inset-bottom)]" />
+      </nav>
+    </div>
+  )
+}

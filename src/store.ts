@@ -1,0 +1,169 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { Bill, CartLine, Product, Settings, Unit } from './types'
+
+const uid = () => Math.random().toString(36).slice(2, 10)
+
+interface State {
+  products: Product[]
+  cart: CartLine[]
+  bills: Bill[]
+  settings: Settings
+  billSeq: number
+  // actions
+  addProduct: (p: Omit<Product, 'id' | 'active'> & { id?: string }) => Product
+  updateProduct: (id: string, patch: Partial<Product>) => void
+  deleteProduct: (id: string) => void
+  findByBarcode: (code: string) => Product | undefined
+  addToCart: (p: Product, qty?: number) => void
+  addCustomToCart: (name: string, unit: Unit, price: number, cost: number, qty?: number) => void
+  setQty: (key: string, qty: number) => void
+  removeLine: (key: string) => void
+  clearCart: () => void
+  checkout: (payMethod: Bill['payMethod'], discountType: Bill['discountType'], discountValue: number, customer?: string) => Bill
+  updateSettings: (patch: Partial<Settings>) => void
+  importAll: (data: { products: Product[]; bills: Bill[]; settings: Settings; billSeq: number }) => void
+  resetAll: () => void
+}
+
+const defaultSettings: Settings = {
+  shopName: 'My Shop',
+  phone: '',
+  address: '',
+  footer: 'Thank you! / شکریہ',
+  upiId: '',
+  jazzcashAccount: '',
+  easypaisaAccount: '',
+  bankIban: '',
+  bankTitle: '',
+  paymentLinkTemplate: '',
+  currency: 'PKR',
+  language: 'en',
+}
+
+// 'g' unit: price is per kg, qty is in grams → amount = qty/1000 × price
+// 'rupees' unit: qty IS the rupee amount → amount = qty
+export const calcAmount = (l: { qty: number; price: number; unit: Unit }) =>
+  Math.round(
+    (l.unit === 'g' ? (l.qty / 1000) * l.price : l.unit === 'rupees' ? l.qty : l.qty * l.price) * 100,
+  ) / 100
+
+export const lineAmount = calcAmount
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      products: [
+        { id: 'p1', name: 'Sugar 1kg', barcode: '8901001', price: 140, cost: 132, unit: 'piece', active: true },
+        { id: 'p2', name: 'Cooking Oil 1L', barcode: '8901002', price: 620, cost: 590, unit: 'piece', active: true },
+        { id: 'p3', name: 'Atta (loose)', barcode: '8901003', price: 140, cost: 120, unit: 'kg', active: true },
+        { id: 'p4', name: 'Rice (loose)', barcode: '8901004', price: 160, cost: 140, unit: 'kg', active: true },
+        { id: 'p5', name: 'Dal (loose)', barcode: '', price: 260, cost: 230, unit: 'kg', active: true },
+      ],
+      cart: [],
+      bills: [],
+      billSeq: 1,
+      settings: defaultSettings,
+
+      addProduct: (p) => {
+        const product: Product = { ...p, id: p.id ?? uid(), active: true }
+        set((s) => ({ products: [...s.products, product] }))
+        return product
+      },
+
+      updateProduct: (id, patch) =>
+        set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+
+      deleteProduct: (id) =>
+        set((s) => ({ products: s.products.filter((p) => p.id !== id) })),
+
+      findByBarcode: (code) => get().products.find((p) => p.barcode === code && p.active),
+
+      addToCart: (p, qty = 1) =>
+        set((s) => {
+          const existing = s.cart.find((l) => l.productId === p.id)
+          if (existing) {
+            return {
+              cart: s.cart.map((l) =>
+                l.key === existing.key ? { ...l, qty: l.qty + qty } : l,
+              ),
+            }
+          }
+          return {
+            cart: [
+              ...s.cart,
+              {
+                key: uid(),
+                productId: p.id,
+                name: p.name,
+                unit: p.unit,
+                qty,
+                price: p.price,
+                cost: p.cost,
+              },
+            ],
+          }
+        }),
+
+      addCustomToCart: (name, unit, price, cost, qty = 1) =>
+        set((s) => ({
+          cart: [
+            ...s.cart,
+            { key: uid(), name, unit, qty, price, cost },
+          ],
+        })),
+
+      setQty: (key, qty) =>
+        set((s) => ({
+          cart:
+            qty <= 0
+              ? s.cart.filter((l) => l.key !== key)
+              : s.cart.map((l) => (l.key === key ? { ...l, qty } : l)),
+        })),
+
+      removeLine: (key) => set((s) => ({ cart: s.cart.filter((l) => l.key !== key) })),
+
+      clearCart: () => set({ cart: [] }),
+
+      checkout: (payMethod, discountType, discountValue, customer) => {
+        const s = get()
+        const subtotal = Math.round(s.cart.reduce((a, l) => a + calcAmount(l), 0) * 100) / 100
+        let discountAmount = 0
+        if (discountType === 'pct') discountAmount = (subtotal * discountValue) / 100
+        if (discountType === 'flat') discountAmount = discountValue
+        discountAmount = Math.min(Math.round(discountAmount * 100) / 100, subtotal)
+        const total = Math.round((subtotal - discountAmount) * 100) / 100
+
+        const bill: Bill = {
+          id: uid(),
+          no: s.billSeq,
+          date: new Date().toISOString(),
+          items: s.cart.map((l) => ({
+            name: l.name,
+            qty: l.qty,
+            unit: l.unit,
+            price: l.price,
+            cost: l.cost,
+            amount: calcAmount(l),
+          })),
+          subtotal,
+          discountType,
+          discountValue,
+          discountAmount,
+          total,
+          payMethod,
+          customer,
+        }
+        set({ bills: [bill, ...s.bills], billSeq: s.billSeq + 1, cart: [] })
+        return bill
+      },
+
+      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+
+      importAll: (data) => set({ ...data }),
+
+      resetAll: () => set({ products: [], cart: [], bills: [], billSeq: 1, settings: defaultSettings }),
+    }),
+    { name: 'hisabok-store' },
+  ),
+)
