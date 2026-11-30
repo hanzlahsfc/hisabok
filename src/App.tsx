@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useStore } from './store'
 import { useLang } from './useLang'
+import { syncNow } from './lib/sync'
 import Billing from './screens/Billing'
-import Products from './screens/Products'
-import History from './screens/History'
-import SettingsScreen from './screens/Settings'
 import Auth from './screens/Auth'
+import { Skeleton } from './components/Skeleton'
 import type { TKey } from './i18n'
+
+const Products = lazy(() => import('./screens/Products'))
+const History = lazy(() => import('./screens/History'))
+const SettingsScreen = lazy(() => import('./screens/Settings'))
 
 const TABS: { id: string; icon: string; key: TKey }[] = [
   { id: 'billing', icon: 'M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6', key: 'billing' },
@@ -33,6 +36,16 @@ function LogoMark() {
   )
 }
 
+function TabFallback() {
+  return (
+    <div className="px-4 pt-3 space-y-3">
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
+  )
+}
+
 export default function App() {
   const [tab, setTab] = useState('billing')
   const lang = useStore((s) => s.settings.language)
@@ -43,14 +56,17 @@ export default function App() {
   const shopName = useStore((s) => s.settings.shopName)
   const sessionUserId = useStore((s) => s.sessionUserId)
   const resumeSession = useStore((s) => s.resumeSession)
+  const syncError = useStore((s) => s.syncError)
+  const syncStatus = useStore((s) => s.syncStatus)
+  const clearSyncError = useStore((s) => s.clearSyncError)
 
   useEffect(() => { resumeSession() }, [resumeSession])
 
   const toggleDemo = () => {
     if (demoMode) {
-      if (confirm('Exit demo mode? Demo data stays on this device.')) clearDemo()
+      if (confirm('Exit demo mode and restore your shop data?')) clearDemo()
     } else {
-      if (confirm('Load demo data? This replaces current products and bills on this device.')) {
+      if (confirm('Load demo data? Cloud sync pauses in demo mode, and your shop data will be restored when you exit.')) {
         loadDemo()
         setTab('billing')
       }
@@ -85,9 +101,10 @@ export default function App() {
             return (
               <button
                 key={tb.id}
+                type="button"
                 onClick={() => setTab(tb.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold cursor-pointer transition-all duration-200 ${
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold cursor-pointer transition-colors duration-150 ${
                   active ? 'bg-white text-primary shadow-lg' : 'text-white/85 hover:bg-white/10'
                 }`}
               >
@@ -99,8 +116,9 @@ export default function App() {
         </nav>
         <div className="p-4 relative space-y-2">
           <button
+            type="button"
             onClick={toggleDemo}
-            className={`w-full py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer transition-all ${
+            className={`w-full py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer transition-colors ${
               demoMode ? 'bg-accent text-secondary' : 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
             }`}
           >
@@ -114,7 +132,7 @@ export default function App() {
       <header className="lg:hidden sticky top-0 z-40 text-white px-4 pt-4 pb-5 safe-top relative overflow-hidden"
         style={{ background: 'linear-gradient(135deg, #17807d 0%, #0f5f5d 100%)' }}>
         <div className="blob blob-lime-mint w-[300px] h-[300px] -top-24 -right-20 opacity-70" />
-        <div className="blob w-40 h-40 -bottom-16 -left-10" style={{ background: 'radial-gradient(circle, rgba(212,245,107,0.25), transparent 70%)', filter: 'blur(40px)' }} />
+        <div className="blob w-40 h-40 -bottom-16 -left-10" style={{ background: 'radial-gradient(circle, rgba(212,245,107,0.28), transparent 70%)' }} />
         <div className="max-w-lg mx-auto flex items-center justify-between relative">
           <div className="flex items-center gap-3">
             <LogoMark />
@@ -124,8 +142,9 @@ export default function App() {
             </div>
           </div>
           <button
+            type="button"
             onClick={toggleDemo}
-            className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-full cursor-pointer transition-all ${
+            className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-full cursor-pointer transition-colors ${
               demoMode ? 'bg-accent text-secondary' : 'bg-white/15 text-white/90 border border-white/25 hover:bg-white/25'
             }`}
             title="Demo mode"
@@ -135,33 +154,59 @@ export default function App() {
         </div>
       </header>
 
+      {/* ── Cloud sync error banner ── */}
+      {syncError && (
+        <div className="max-w-lg lg:max-w-6xl mx-auto px-4 pt-3">
+          <div className="rounded-2xl bg-destructive/10 border border-destructive/20 px-3.5 py-2.5 flex items-center gap-2 text-xs text-destructive font-medium">
+            <span className="flex-1">{syncError}</span>
+            <button
+              type="button"
+              disabled={syncStatus === 'syncing'}
+              onClick={() => void syncNow()}
+              className="px-2.5 py-1 rounded-lg bg-destructive text-white font-bold cursor-pointer shrink-0"
+            >
+              {syncStatus === 'syncing' ? '…' : t('retry')}
+            </button>
+            <button
+              type="button"
+              onClick={clearSyncError}
+              className="px-2 py-1 rounded-lg text-destructive/80 hover:text-destructive font-bold cursor-pointer shrink-0"
+              aria-label={t('dismiss')}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── Content ── */}
-      <main className="flex-1 pb-28 lg:pb-10" key={tab}>
-        <div className="animate-fade h-full">
-          <div className="max-w-lg lg:max-w-6xl mx-auto">
-            {tab === 'billing' && <Billing />}
+      <main className="flex-1 pb-28 lg:pb-10">
+        <div className="max-w-lg lg:max-w-6xl mx-auto">
+          {tab === 'billing' && <Billing />}
+          <Suspense fallback={<TabFallback />}>
             {tab === 'products' && <Products />}
             {tab === 'history' && <History />}
             {tab === 'settings' && <SettingsScreen />}
-          </div>
+          </Suspense>
         </div>
       </main>
 
       {/* ── Mobile floating pill nav ── */}
       <nav className="lg:hidden fixed bottom-4 inset-x-4 z-40" aria-label="Main">
         <div className="max-w-lg mx-auto">
-          <div className="bg-white/90 backdrop-blur-xl border border-border rounded-[26px] shadow-[0_12px_40px_rgba(20,22,26,0.16)] grid grid-cols-4 px-2 py-2">
+          <div className="bg-white/95 backdrop-blur-md border border-border rounded-[26px] shadow-[0_12px_40px_rgba(20,22,26,0.16)] grid grid-cols-4 px-2 py-2">
             {TABS.map((tb) => {
               const active = tab === tb.id
               return (
                 <button
                   key={tb.id}
+                  type="button"
                   onClick={() => setTab(tb.id)}
                   aria-current={active ? 'page' : undefined}
-                  className="relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold cursor-pointer rounded-[18px] transition-all duration-200"
+                  className="relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold cursor-pointer rounded-[18px] transition-colors duration-150"
                 >
                   <span
-                    className={`grid place-items-center w-11 h-7 rounded-full transition-all duration-300 ${
+                    className={`grid place-items-center w-11 h-7 rounded-full transition-transform duration-200 ${
                       active ? 'bg-primary text-white shadow-[0_4px_12px_rgba(23,128,125,0.4)] -translate-y-0.5' : 'text-muted-foreground'
                     }`}
                   >

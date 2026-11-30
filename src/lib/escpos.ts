@@ -3,30 +3,50 @@
 
 let device: USBDevice | null = null
 let iface: number | null = null
+let outEndpoint: number | null = null
 
 export const usbSupported = typeof navigator !== 'undefined' && 'usb' in navigator
 
 export function printerConnected() {
-  return !!device
+  return !!device && iface !== null && outEndpoint !== null
+}
+
+export function usbDeviceName() {
+  return printerConnected() ? device?.productName || 'Thermal printer' : ''
 }
 
 export async function connectPrinter(): Promise<string> {
   if (!usbSupported) throw new Error('WebUSB not supported on this device')
-  device = await navigator.usb.requestDevice({
+  const picked = await navigator.usb.requestDevice({
     filters: [{ classCode: 7 }], // printer class
   })
-  await device.open()
-  if (device.configuration === null) await device.selectConfiguration(1)
-  // claim first printer interface (usually 0, sometimes 1)
-  for (const intf of device.configuration!.interfaces) {
-    if (intf.alternate.endpoints.some((e) => e.direction === 'out')) {
-      iface = intf.interfaceNumber
-      await device.claimInterface(iface)
-      break
+  try {
+    await picked.open()
+    if (picked.configuration === null) await picked.selectConfiguration(1)
+    let claimedIface: number | null = null
+    let foundEndpoint: number | null = null
+    // claim first printer interface that exposes an OUT endpoint
+    for (const intf of picked.configuration!.interfaces) {
+      const outEp = intf.alternate.endpoints.find((e) => e.direction === 'out')
+      if (outEp) {
+        claimedIface = intf.interfaceNumber
+        foundEndpoint = outEp.endpointNumber
+        await picked.claimInterface(claimedIface)
+        break
+      }
     }
+    if (claimedIface === null || foundEndpoint === null) {
+      await picked.close().catch(() => {})
+      throw new Error('No writable USB endpoint found on this device')
+    }
+    device = picked
+    iface = claimedIface
+    outEndpoint = foundEndpoint
+    return device.productName || 'Thermal printer'
+  } catch (err) {
+    await picked.close().catch(() => {})
+    throw err
   }
-  if (iface === null) throw new Error('No writable interface found')
-  return device.productName || 'Thermal printer'
 }
 
 export async function disconnectPrinter() {
@@ -36,6 +56,7 @@ export async function disconnectPrinter() {
   } catch { /* noop */ }
   device = null
   iface = null
+  outEndpoint = null
 }
 
 function escPosText(lines: string[]): Uint8Array {
@@ -52,15 +73,15 @@ function escPosText(lines: string[]): Uint8Array {
 }
 
 export async function usbSendRaw(data: Uint8Array): Promise<void> {
-  if (!device || iface === null) throw new Error('No USB printer connected')
+  if (!device || outEndpoint === null) throw new Error('No USB printer connected')
   for (let i = 0; i < data.length; i += 4096) {
     const chunk = new Uint8Array(data.slice(i, i + 4096))
-    await device.transferOut(iface, chunk)
+    await device.transferOut(outEndpoint, chunk)
   }
 }
 
 export async function printLines(lines: string[]): Promise<void> {
-  if (!device || iface === null) throw new Error('No printer connected')
+  if (!device || outEndpoint === null) throw new Error('No USB printer connected')
   const data = escPosText(lines)
   await usbSendRaw(data)
 }

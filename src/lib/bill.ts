@@ -3,7 +3,29 @@ import { dict, type Lang } from '../i18n'
 
 const t = (lang: Lang) => dict[lang]
 
-const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{2190}-\u{21FF}\u{2300}-\u{23FF}]/gu
+const EMOJI_RE = /\p{Extended_Pictographic}|\uFE0F|\u200D/gu
+
+const billDateFormatter = new Intl.DateTimeFormat('en-PK', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+export function formatBillDate(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : billDateFormatter.format(d)
+}
+
+export function escapeHtml(s: string): string {
+  return s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
 
 export function stripEmoji(s: string) {
   return s.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim()
@@ -36,13 +58,17 @@ export function billText(bill: Bill, s: Settings) {
   if (s.phone) rows.push(s.phone)
   if (s.address) rows.push(s.address)
   rows.push(line)
-  rows.push(`${d.billNo} ${bill.no}   ${new Date(bill.date).toLocaleString('en-PK')}`)
+  rows.push(`${d.billNo} ${bill.no}   ${formatBillDate(bill.date)}`)
   if (bill.customer) rows.push(`${d.customer}: ${bill.customer}`)
   rows.push(line)
   for (const it of bill.items) {
-    const qtyStr = it.unit === 'kg' || it.unit === 'g' ? `${it.qty} ${unitLabel(it.unit, lang)}` : `${it.qty}×`
     rows.push(stripEmoji(it.name))
-    rows.push(`  ${qtyStr} @ ${cur} ${it.price}   = ${cur} ${it.amount}`)
+    if (it.unit === 'rupees') {
+      rows.push(`  ${cur} ${it.qty}   = ${cur} ${it.amount}`)
+    } else {
+      const qtyStr = it.unit === 'kg' || it.unit === 'g' ? `${it.qty} ${unitLabel(it.unit, lang)}` : `${it.qty}×`
+      rows.push(`  ${qtyStr} @ ${cur} ${it.price}   = ${cur} ${it.amount}`)
+    }
   }
   rows.push(line)
   rows.push(`${d.subtotal.padEnd(20)} ${cur} ${bill.subtotal}`)
@@ -61,33 +87,37 @@ export function billText(bill: Bill, s: Settings) {
 export function billHtml(bill: Bill, s: Settings) {
   const lang = s.language
   const d = t(lang)
-  const cur = s.currency === 'PKR' ? 'Rs' : s.currency
+  const cur = escapeHtml(s.currency === 'PKR' ? 'Rs' : s.currency)
   const rows = bill.items
-    .map(
-      (it) => `<tr>
-        <td>${stripEmoji(it.name)}<br/><span style="font-size:10px">${it.qty} ${unitLabel(it.unit, lang)} × ${cur} ${it.price}</span></td>
+    .map((it) => {
+      const detail =
+        it.unit === 'rupees'
+          ? `${cur} ${it.qty}`
+          : `${it.qty} ${escapeHtml(unitLabel(it.unit, lang))} × ${cur} ${it.price}`
+      return `<tr>
+        <td>${escapeHtml(stripEmoji(it.name))}<br/><span style="font-size:10px">${detail}</span></td>
         <td style="text-align:right;white-space:nowrap">${cur} ${it.amount}</td>
-      </tr>`,
-    )
+      </tr>`
+    })
     .join('')
   const dv = bill.discountType === 'pct' ? `${bill.discountValue}%` : `${cur} ${bill.discountValue}`
   return `<div dir="${lang === 'ur' ? 'rtl' : 'ltr'}" style="font-family:monospace">
-    <div style="text-align:center;font-weight:bold;font-size:14px">${s.shopName || 'Hisabok'}</div>
-    ${s.phone ? `<div style="text-align:center">${s.phone}</div>` : ''}
-    ${s.address ? `<div style="text-align:center">${s.address}</div>` : ''}
+    <div style="text-align:center;font-weight:bold;font-size:14px">${escapeHtml(s.shopName || 'Hisabok')}</div>
+    ${s.phone ? `<div style="text-align:center">${escapeHtml(s.phone)}</div>` : ''}
+    ${s.address ? `<div style="text-align:center">${escapeHtml(s.address)}</div>` : ''}
     <hr/>
-    <div>${d.billNo} ${bill.no} · ${new Date(bill.date).toLocaleString('en-PK')}</div>
-    ${bill.customer ? `<div>${d.customer}: ${bill.customer}</div>` : ''}
+    <div>${escapeHtml(d.billNo)} ${bill.no} · ${escapeHtml(formatBillDate(bill.date))}</div>
+    ${bill.customer ? `<div>${escapeHtml(d.customer)}: ${escapeHtml(bill.customer)}</div>` : ''}
     <table>${rows}</table>
     <hr/>
     <table>
-      <tr><td>${d.subtotal}</td><td style="text-align:right">${cur} ${bill.subtotal}</td></tr>
-      ${bill.discountAmount > 0 ? `<tr><td>${d.discount} (${dv})</td><td style="text-align:right">-${cur} ${bill.discountAmount}</td></tr>` : ''}
-      <tr><td><b>${d.total}</b></td><td style="text-align:right"><b>${cur} ${bill.total}</b></td></tr>
+      <tr><td>${escapeHtml(d.subtotal)}</td><td style="text-align:right">${cur} ${bill.subtotal}</td></tr>
+      ${bill.discountAmount > 0 ? `<tr><td>${escapeHtml(d.discount)} (${dv})</td><td style="text-align:right">-${cur} ${bill.discountAmount}</td></tr>` : ''}
+      <tr><td><b>${escapeHtml(d.total)}</b></td><td style="text-align:right"><b>${cur} ${bill.total}</b></td></tr>
     </table>
     <hr/>
-    <div>Paid: ${bill.payMethod === 'cash' ? d.payCash : bill.payMethod === 'qr' ? d.payQr : d.payCredit}</div>
-    ${s.footer ? `<div style="text-align:center;margin-top:4px">${s.footer}</div>` : ''}
+    <div>Paid: ${escapeHtml(bill.payMethod === 'cash' ? d.payCash : bill.payMethod === 'qr' ? d.payQr : d.payCredit)}</div>
+    ${s.footer ? `<div style="text-align:center;margin-top:4px">${escapeHtml(s.footer)}</div>` : ''}
     <div style="text-align:center;margin-top:8px">--- Hisabok ---</div>
   </div>`
 }
