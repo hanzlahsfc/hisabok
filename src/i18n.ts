@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'ur'
 
 const en = {
-  appName: 'Hisabok',
+  appName: 'Japan Mobiles & Accessories',
   tagline: 'Shop billing, simplified',
   billing: 'Billing',
   products: 'Products',
@@ -126,7 +126,7 @@ const en = {
 export type TKey = keyof typeof en
 
 const ur: Record<TKey, string> = {
-  appName: 'حسابوک',
+  appName: 'جاپان موبائلز اینڈ ایکسیسریز',
   tagline: 'دکان کی بلنگ، آسان',
   billing: 'بلنگ',
   products: 'اشیاء',
