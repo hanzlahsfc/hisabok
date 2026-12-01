@@ -49,9 +49,6 @@ function TabFallback() {
 export default function App() {
   const [tab, setTab] = useState('billing')
   const lang = useStore((s) => s.settings.language)
-  const demoMode = useStore((s) => s.demoMode)
-  const loadDemo = useStore((s) => s.loadDemo)
-  const clearDemo = useStore((s) => s.clearDemo)
   const { t } = useLang()
   const shopName = useStore((s) => s.settings.shopName)
   const sessionUserId = useStore((s) => s.sessionUserId)
@@ -61,17 +58,6 @@ export default function App() {
   const clearSyncError = useStore((s) => s.clearSyncError)
 
   useEffect(() => { resumeSession() }, [resumeSession])
-
-  const toggleDemo = () => {
-    if (demoMode) {
-      if (confirm('Exit demo mode and restore your shop data?')) clearDemo()
-    } else {
-      if (confirm('Load demo data? Cloud sync pauses in demo mode, and your shop data will be restored when you exit.')) {
-        loadDemo()
-        setTab('billing')
-      }
-    }
-  }
 
   useEffect(() => {
     document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'
@@ -114,16 +100,7 @@ export default function App() {
             )
           })}
         </nav>
-        <div className="p-4 relative space-y-2">
-          <button
-            type="button"
-            onClick={toggleDemo}
-            className={`w-full py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer transition-colors ${
-              demoMode ? 'bg-accent text-secondary' : 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
-            }`}
-          >
-            {demoMode ? 'EXIT DEMO' : 'LOAD DEMO DATA'}
-          </button>
+        <div className="p-4 relative">
           <div className="text-[10px] text-teal-100/70 text-center font-medium">{t('tagline')}</div>
         </div>
       </aside>
@@ -141,16 +118,6 @@ export default function App() {
               <div className="text-[11px] text-teal-100/90 font-medium">{t('appName')} · {t('tagline')}</div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleDemo}
-            className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-full cursor-pointer transition-colors ${
-              demoMode ? 'bg-accent text-secondary' : 'bg-white/15 text-white/90 border border-white/25 hover:bg-white/25'
-            }`}
-            title="Demo mode"
-          >
-            {demoMode ? 'DEMO ✕' : 'DEMO'}
-          </button>
         </div>
       </header>
 

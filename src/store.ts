@@ -92,11 +92,14 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       products: [
-        { id: 'p1', name: 'Sugar 1kg', barcode: '8901001', price: 140, cost: 132, unit: 'piece', active: true },
-        { id: 'p2', name: 'Cooking Oil 1L', barcode: '8901002', price: 620, cost: 590, unit: 'piece', active: true },
-        { id: 'p3', name: 'Atta (loose)', barcode: '8901003', price: 140, cost: 120, unit: 'kg', active: true },
-        { id: 'p4', name: 'Rice (loose)', barcode: '8901004', price: 160, cost: 140, unit: 'kg', active: true },
-        { id: 'p5', name: 'Dal (loose)', barcode: '', price: 260, cost: 230, unit: 'kg', active: true },
+        { id: 'p1', name: 'Type-C Cable 1m', barcode: '8801001', price: 500, cost: 320, unit: 'piece', active: true },
+        { id: 'p2', name: 'Fast Charger 20W', barcode: '8801002', price: 1800, cost: 1300, unit: 'piece', active: true },
+        { id: 'p3', name: 'Tempered Glass', barcode: '8801003', price: 400, cost: 200, unit: 'piece', active: true },
+        { id: 'p4', name: 'Phone Case', barcode: '8801004', price: 1200, cost: 700, unit: 'piece', active: true },
+        { id: 'p5', name: 'TWS Earbuds', barcode: '8801005', price: 2500, cost: 1800, unit: 'piece', active: true },
+        { id: 'p6', name: 'Power Bank 10000mAh', barcode: '8801006', price: 5500, cost: 4200, unit: 'piece', active: true },
+        { id: 'p7', name: 'Smart Watch', barcode: '8801007', price: 6500, cost: 5000, unit: 'piece', active: true },
+        { id: 'p8', name: 'Memory Card 64GB', barcode: '8801008', price: 2200, cost: 1700, unit: 'piece', active: true },
       ],
       cart: [],
       bills: [],
