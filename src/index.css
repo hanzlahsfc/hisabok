@@ -50,11 +50,11 @@ body {
 
 /* Apple-bubble press physics (from checkin.thekhubaib.me) */
 button, [role="button"], a, select, input[type="checkbox"] {
-  transition: transform 180ms var(--bubble), opacity 150ms ease,
-    background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition: transform 150ms var(--bubble), opacity 150ms ease,
+    background-color 150ms ease, border-color 150ms ease;
 }
 button:active:not(:disabled), [role="button"]:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 button:disabled { opacity: 0.45; }
 
@@ -66,15 +66,14 @@ button:disabled { opacity: 0.45; }
   box-shadow: 0 1px 2px rgba(20,22,26,0.04), 0 8px 24px rgba(20,22,26,0.05);
 }
 
-/* Decorative gradient blob (signature of the reference UI) */
+/* Decorative gradient blob (pure radial gradient avoids expensive blur repaints on scroll) */
 .blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(48px);
   pointer-events: none;
 }
 .blob-lime-mint {
-  background: radial-gradient(circle, rgba(212,245,107,0.5) 0%, rgba(146,226,179,0.3) 45%, transparent 75%);
+  background: radial-gradient(circle, rgba(212,245,107,0.38) 0%, rgba(146,226,179,0.22) 45%, transparent 72%);
 }
 
 /* Thermal receipt print */
@@ -103,13 +102,17 @@ button:disabled { opacity: 0.45; }
 
 /* Barcode label print */
 @media print {
-  body.label-print #app-root { display: none; }
-  body.label-print #label-print { display: block; }
-  #label-print {
+  body.label-print #root { display: none; }
+  body.label-print #label-print,
+  body.label-print #label-print * { visibility: visible; }
+  body.label-print #label-print {
+    position: absolute;
+    inset: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 2mm;
     padding: 4mm;
+    background: #fff;
   }
   #label-print .label {
     border: 1.5px solid #14161a;
@@ -135,28 +138,28 @@ button:disabled { opacity: 0.45; }
 
 /* Spring animations */
 @keyframes pop-in {
-  0% { transform: scale(0.9); opacity: 0; }
+  0% { transform: scale(0.92); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
-.animate-pop { animation: pop-in 260ms var(--bubble); }
+.animate-pop { animation: pop-in 200ms var(--bubble); }
 
 @keyframes slide-up {
   0% { transform: translateY(100%); }
   100% { transform: translateY(0); }
 }
-.animate-slide-up { animation: slide-up 340ms var(--spring); }
+.animate-slide-up { animation: slide-up 240ms var(--spring); }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-fade { animation: fade-in 220ms ease-out; }
+.animate-fade { animation: fade-in 160ms ease-out; }
 
 @keyframes toast-in {
-  0% { transform: translateY(16px) scale(0.95); opacity: 0; }
+  0% { transform: translateY(12px) scale(0.95); opacity: 0; }
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
-.animate-toast { animation: toast-in 300ms var(--bubble); }
+.animate-toast { animation: toast-in 220ms var(--bubble); }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-pop, .animate-slide-up, .animate-fade, .animate-toast { animation: none; }

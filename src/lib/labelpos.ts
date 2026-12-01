@@ -7,33 +7,40 @@ import type { Lang } from '../i18n'
 export async function printTag(
   p: { name: string; price: number; barcode: string; unit: string },
   lang: Lang,
+  size: 'small' | 'medium' = 'small',
 ): Promise<void> {
-  const W = 384 // dots (~48mm @203dpi)
-  const H = 240 // (~30mm)
+  const W = size === 'small' ? 304 : 384 // dots (must be multiple of 8; ~38mm vs ~48mm @203dpi)
+  const H = size === 'small' ? 200 : 240 // (~25mm vs ~30mm)
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Could not initialize canvas for label rendering')
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = '#000000'
 
   // name
-  ctx.font = 'bold 26px sans-serif'
+  ctx.font = size === 'small' ? 'bold 22px sans-serif' : 'bold 26px sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText(stripEmoji(p.name).slice(0, 22), W / 2, 36, W - 16)
+  ctx.fillText(stripEmoji(p.name).slice(0, 22), W / 2, size === 'small' ? 30 : 36, W - 16)
 
   // price
-  ctx.font = 'bold 44px sans-serif'
-  ctx.fillText(`Rs ${p.price}`, W / 2, 92)
-  ctx.font = '22px sans-serif'
-  ctx.fillText(`/ ${unitLabel(p.unit, lang)}`, W / 2, 120)
+  ctx.font = size === 'small' ? 'bold 36px sans-serif' : 'bold 44px sans-serif'
+  ctx.fillText(`Rs ${p.price}`, W / 2, size === 'small' ? 74 : 92)
+  ctx.font = size === 'small' ? '18px sans-serif' : '22px sans-serif'
+  ctx.fillText(`/ ${unitLabel(p.unit, lang)}`, W / 2, size === 'small' ? 98 : 120)
 
   // barcode — render to temp canvas then draw
   if (p.barcode) {
     const tmp = document.createElement('canvas')
-    JsBarcode(tmp, p.barcode, { format: 'CODE128', displayValue: true, fontSize: 18, height: 56, width: 2, margin: 0 })
-    const scale = Math.min((W - 24) / tmp.width, 70 / tmp.height)
+    try {
+      JsBarcode(tmp, p.barcode.trim(), { format: 'CODE128', displayValue: true, fontSize: 18, height: 56, width: 2, margin: 0 })
+    } catch {
+      throw new Error(`Invalid barcode "${p.barcode}" for ${p.name}`)
+    }
+    const maxBarcodeH = size === 'small' ? 62 : 70
+    const scale = Math.min((W - 24) / tmp.width, maxBarcodeH / tmp.height)
     const dw = tmp.width * scale
     const dh = tmp.height * scale
     ctx.drawImage(tmp, (W - dw) / 2, H - dh - 8, dw, dh)

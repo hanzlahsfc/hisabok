@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 import { useStore } from '../store'
 import { useLang } from '../useLang'
@@ -20,41 +20,76 @@ export default function CheckoutSheet({
   const settings = useStore((s) => s.settings)
   const checkout = useStore((s) => s.checkout)
   const billSeq = useStore((s) => s.billSeq)
+  const cartLen = useStore((s) => s.cart.length)
 
   const [discountType, setDiscountType] = useState<'none' | 'pct' | 'flat'>('none')
   const [discountValue, setDiscountValue] = useState(0)
   const [customer, setCustomer] = useState('')
   const [payMethod, setPayMethod] = useState<'cash' | 'qr' | 'credit'>('cash')
   const [cashReceived, setCashReceived] = useState('')
-  const [showQr, setShowQr] = useState<string | null>(null)
-  const [qrImg, setQrImg] = useState('')
+  const [selectedPayOptId, setSelectedPayOptId] = useState<string | null>(null)
+  const [qrState, setQrState] = useState<{ payload: string; img: string; error: string } | null>(null)
   const [genMode, setGenMode] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const discountAmount = useMemo(() => {
-    if (discountType === 'pct') return (subtotal * discountValue) / 100
-    if (discountType === 'flat') return discountValue
+    const val = Math.max(0, discountValue)
+    if (discountType === 'pct') return (subtotal * Math.min(100, val)) / 100
+    if (discountType === 'flat') return val
     return 0
   }, [discountType, discountValue, subtotal])
   const total = Math.max(0, Math.round((subtotal - Math.min(discountAmount, subtotal)) * 100) / 100)
 
   const payOpts = useMemo(() => paymentOptions(settings, total, billSeq), [settings, total, billSeq])
+  const activePayOpt = useMemo(
+    () => (selectedPayOptId ? payOpts.find((o) => o.id === selectedPayOptId) ?? null : null),
+    [payOpts, selectedPayOptId],
+  )
+  const activePayload = open && payMethod === 'qr' && activePayOpt ? activePayOpt.payload : null
+
+  useEffect(() => {
+    if (!activePayload) return
+    let cancelled = false
+    QRCode.toDataURL(activePayload, { width: 320, margin: 1 })
+      .then((url) => {
+        if (!cancelled) setQrState({ payload: activePayload, img: url, error: '' })
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setQrState({
+            payload: activePayload,
+            img: '',
+            error: err instanceof Error ? err.message : 'Failed to generate QR code',
+          })
+        }
+      })
+    return () => { cancelled = true }
+  }, [activePayload])
+
+  const qrMatched = activePayload !== null && qrState?.payload === activePayload
+  const qrBusy = activePayload !== null && !qrMatched
+  const qrImg = qrMatched ? qrState.img : ''
+  const qrError = qrMatched ? qrState.error : ''
 
   if (!open) return null
 
   const finish = (method: 'cash' | 'qr' | 'credit') => {
+    if (submitting || cartLen === 0) return
+    setSubmitting(true)
     const bill = checkout(method, discountType, discountValue, customer || undefined)
     onDone(bill)
   }
 
-  const showQrFor = async (payload: string) => {
-    setShowQr(payload)
-    setQrImg(await QRCode.toDataURL(payload, { width: 320, margin: 1 }))
-  }
-
-  const change = payMethod === 'cash' && cashReceived ? parseFloat(cashReceived) - total : 0
+  const parsedCash = parseFloat(cashReceived)
+  const change = payMethod === 'cash' && Number.isFinite(parsedCash) ? Math.round((parsedCash - total) * 100) / 100 : 0
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
       <div className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 animate-slide-up max-h-[92dvh] overflow-y-auto">
         <h2 className="text-lg font-bold mb-3">{t('charge')}</h2>
 
@@ -66,19 +101,26 @@ export default function CheckoutSheet({
         <div className="flex gap-2 my-3">
           <select
             value={discountType}
-            onChange={(e) => setDiscountType(e.target.value as typeof discountType)}
+            onChange={(e) => {
+              const next = e.target.value as typeof discountType
+              setDiscountType(next)
+              if (next === 'none') setDiscountValue(0)
+            }}
             className="border border-border rounded-xl px-3 py-2.5 text-sm bg-card focus:outline-none focus:ring-2 focus:ring-primary"
             aria-label={t('discount')}
           >
-            <option value="none">{t('discount')}: , </option>
+            <option value="none">{t('discount')}: {t('discountNone')}</option>
             <option value="pct">{t('discount')} %</option>
             <option value="flat">{t('discount')} Rs</option>
           </select>
           {discountType !== 'none' && (
             <input
-              type="number" inputMode="decimal" min="0" step="any" autoFocus
+              type="number" inputMode="decimal" min="0" max={discountType === 'pct' ? 100 : undefined} step="any" autoFocus
               value={discountValue || ''}
-              onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
+              onChange={(e) => {
+                const raw = Math.max(0, parseFloat(e.target.value) || 0)
+                setDiscountValue(discountType === 'pct' ? Math.min(100, raw) : raw)
+              }}
               placeholder={discountType === 'pct' ? 'e.g. 10' : 'Rs'}
               className="flex-1 border border-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
@@ -87,7 +129,7 @@ export default function CheckoutSheet({
         {discountAmount > 0 && (
           <div className="flex justify-between text-sm text-primary font-medium mb-1">
             <span>{t('discount')}</span>
-            <span>-Rs {Math.min(discountAmount, subtotal).toLocaleString('en-PK')}</span>
+            <span>-Rs {Math.min(Math.round(discountAmount * 100) / 100, subtotal).toLocaleString('en-PK')}</span>
           </div>
         )}
 
@@ -108,6 +150,7 @@ export default function CheckoutSheet({
           {(['cash', 'qr', 'credit'] as const).map((m) => (
             <button
               key={m}
+              type="button"
               onClick={() => setPayMethod(m)}
               className={`py-3 rounded-xl font-semibold text-sm cursor-pointer border-2 transition-colors ${
                 payMethod === m ? 'border-primary bg-primary/10 text-secondary' : 'border-border text-muted-foreground'
@@ -134,64 +177,85 @@ export default function CheckoutSheet({
         )}
 
         {payMethod === 'qr' && (
-          <div className="mb-4">
+          <div className="mb-4 space-y-3">
             {settings.qrImage && !genMode ? (
               <div className="bg-white rounded-2xl border border-border p-4 text-center animate-pop shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={settings.qrImage} alt={t('paymentQr')} className="mx-auto w-52 h-52 object-contain" />
                 <div className="mt-2 text-lg font-extrabold text-primary">
                   Rs {total.toLocaleString('en-PK')}
                 </div>
                 <div className="text-xs text-muted-foreground">{t('scanToPay')}</div>
                 {payOpts.length > 0 && (
-                  <button onClick={() => setGenMode(true)} className="mt-2 text-xs text-primary font-semibold cursor-pointer underline">
+                  <button type="button" onClick={() => setGenMode(true)} className="mt-2 text-xs text-primary font-semibold cursor-pointer underline">
                     {t('useGeneratedQr')}
                   </button>
                 )}
-                <button onClick={() => finish('qr')} className="mt-3 w-full py-3.5 rounded-xl bg-accent text-secondary font-extrabold cursor-pointer">
+                <button type="button" onClick={() => finish('qr')} disabled={submitting} className="mt-3 w-full py-3.5 rounded-xl bg-accent text-secondary font-extrabold cursor-pointer">
                   {t('paymentDone')}
                 </button>
               </div>
-            ) : payOpts.length === 0 && !settings.qrImage ? (
-              <p className="text-sm text-muted-foreground bg-muted rounded-xl p-3">
-                {t('paymentQr')} · {t('settings')}
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                {payOpts.map((o) => (
-                  <button
-                    key={o.id}
-                    onClick={() => showQrFor(o.payload)}
-                    className="border border-border rounded-xl p-3 text-start cursor-pointer hover:border-primary"
-                  >
-                    <div className="font-semibold text-sm">{o.label}</div>
-                    <div className="text-xs text-muted-foreground truncate">{o.detail}</div>
-                  </button>
-                ))}
+            ) : payOpts.length === 0 ? (
+              <div className="bg-muted rounded-xl p-4 text-center space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  {t('paymentQr')} · Configure your QR image or JazzCash/Easypaisa/Bank details in {t('settings')}.
+                </p>
+                <button type="button" onClick={() => finish('qr')} disabled={submitting} className="w-full py-3 rounded-xl bg-accent text-secondary font-bold cursor-pointer">
+                  {t('paymentDone')} · Rs {total.toLocaleString('en-PK')}
+                </button>
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  {payOpts.map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => setSelectedPayOptId(o.id)}
+                      className={`border rounded-xl p-3 text-start cursor-pointer transition-colors ${
+                        selectedPayOptId === o.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary'
+                      }`}
+                    >
+                      <div className="font-semibold text-sm">{o.label}</div>
+                      <div className="text-xs text-muted-foreground truncate">{o.detail}</div>
+                    </button>
+                  ))}
+                </div>
+                {settings.qrImage && (
+                  <button
+                    type="button"
+                    onClick={() => { setGenMode(false); setSelectedPayOptId(null) }}
+                    className="text-xs text-primary font-semibold cursor-pointer underline"
+                  >
+                    {t('useUploadedQr')}
+                  </button>
+                )}
+                {qrBusy && <div className="text-xs text-muted-foreground text-center py-4">Generating QR…</div>}
+                {qrError && <div className="text-xs text-destructive text-center py-2">{qrError}</div>}
+                {activePayOpt && qrImg && !qrBusy && (
+                  <div className="bg-muted rounded-xl p-4 text-center animate-pop">
+                    <img src={qrImg} alt="Payment QR" className="mx-auto w-56 h-56 rounded-lg bg-white p-1" />
+                    <div className="text-xs break-all text-muted-foreground mt-2">
+                      {activePayOpt.payload.length > 80 ? `${activePayOpt.payload.slice(0, 80)}…` : activePayOpt.payload}
+                    </div>
+                    <button type="button" onClick={() => finish('qr')} disabled={submitting} className="mt-3 w-full py-3 rounded-xl bg-accent text-secondary font-bold cursor-pointer">
+                      {t('paymentDone')}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
 
-        {/* QR display */}
-        {showQr && qrImg && (
-          <div className="mb-4 bg-muted rounded-xl p-4 text-center animate-pop">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrImg} alt="Payment QR" className="mx-auto w-56 h-56" />
-            <div className="text-xs break-all text-muted-foreground mt-2">{showQr.slice(0, 80)}…</div>
-            <button onClick={() => finish('qr')} className="mt-3 w-full py-3 rounded-xl bg-accent text-secondary font-bold cursor-pointer">
-              {t('paymentDone')}
-            </button>
-          </div>
-        )}
-
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3.5 rounded-xl border border-border font-semibold cursor-pointer">
+          <button type="button" onClick={onClose} className="flex-1 py-3.5 rounded-xl border border-border font-semibold cursor-pointer">
             {t('cancel')}
           </button>
           {payMethod !== 'qr' && (
             <button
+              type="button"
               onClick={() => finish(payMethod)}
+              disabled={submitting || cartLen === 0}
               className="flex-1 py-3.5 rounded-xl bg-accent text-secondary font-bold cursor-pointer"
             >
               {t('save')} · Rs {total.toLocaleString('en-PK')}

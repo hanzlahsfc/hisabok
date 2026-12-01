@@ -1,4 +1,4 @@
-// Bluetooth thermal printer (BLE serial) ,  Web Bluetooth API.
+// Bluetooth thermal printer (BLE serial) via Web Bluetooth API.
 // Works on Android Chrome + desktop Chrome over HTTPS.
 
 // Common BLE serial service/characteristic UUIDs used by thermal printers
@@ -13,21 +13,28 @@ export const btSupported = typeof navigator !== 'undefined' && 'bluetooth' in na
 
 let device: BluetoothDevice | null = null
 let characteristic: BluetoothRemoteGATTCharacteristic | null = null
+const disconnectListeners = new Set<() => void>()
 
 export function btConnected() {
   return !!characteristic
 }
+
 export function btDeviceName() {
-  return device?.name || ''
+  return btConnected() ? device?.name || 'Bluetooth printer' : ''
+}
+
+export function onBtDisconnect(cb: () => void): () => void {
+  disconnectListeners.add(cb)
+  return () => disconnectListeners.delete(cb)
 }
 
 export async function connectBtPrinter(): Promise<string> {
   if (!btSupported || !navigator.bluetooth) throw new Error('Web Bluetooth not supported')
-  device = await navigator.bluetooth.requestDevice({
+  const picked = await navigator.bluetooth.requestDevice({
     filters: [{ services: SERVICE_UUIDS as BluetoothServiceUUID[] }],
     optionalServices: SERVICE_UUIDS as BluetoothServiceUUID[],
   })
-  const server = await device.gatt!.connect()
+  const server = await picked.gatt!.connect()
   // find a writable characteristic across services
   for (const svcUuid of SERVICE_UUIDS) {
     try {
@@ -36,14 +43,20 @@ export async function connectBtPrinter(): Promise<string> {
       for (const c of chars) {
         const props = c.properties
         if (props.write || props.writeWithoutResponse) {
+          device = picked
           characteristic = c
-          device.addEventListener('gattserverdisconnected', () => { characteristic = null })
-          return device.name || 'Bluetooth printer'
+          picked.addEventListener('gattserverdisconnected', () => {
+            characteristic = null
+            device = null
+            disconnectListeners.forEach((fn) => fn())
+          })
+          return picked.name || 'Bluetooth printer'
         }
       }
     } catch { /* service not present */ }
   }
-  throw new Error('No writable characteristic found ,  is this a printer?')
+  picked.gatt?.disconnect()
+  throw new Error('No writable characteristic found. Is this a thermal printer?')
 }
 
 export async function disconnectBtPrinter() {

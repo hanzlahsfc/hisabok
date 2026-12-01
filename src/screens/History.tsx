@@ -2,81 +2,111 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useLang } from '../useLang'
 import type { Bill } from '../types'
-import { whatsappUrl } from '../lib/bill'
+import { formatBillDate, whatsappUrl } from '../lib/bill'
 import ReceiptModal from '../components/ReceiptModal'
+
+const PAGE_SIZE = 30
+
+function localDateKey(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
 
 export default function History() {
   const { t } = useLang()
   const bills = useStore((s) => s.bills)
   const settings = useStore((s) => s.settings)
   const [range, setRange] = useState<'7' | '30' | 'all'>('all')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [view, setView] = useState<Bill | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  const selectRange = (r: '7' | '30' | 'all') => {
+    setRange(r)
+    setVisibleCount(PAGE_SIZE)
+    setNowMs(Date.now())
+  }
 
   const filtered = useMemo(() => {
     if (range === 'all') return bills
-    const days = parseInt(range)
-    const cutoff = Date.now() - days * 86400000
+    const days = parseInt(range, 10)
+    const cutoff = nowMs - days * 86400000
     return bills.filter((b) => new Date(b.date).getTime() >= cutoff)
-  }, [bills, range])
+  }, [bills, range, nowMs])
 
   const stats = useMemo(() => {
-    const revenue = filtered.reduce((a, b) => a + b.total, 0)
-    const profit = filtered.reduce((a, b) => {
-      const itemsProfit = b.items.reduce((x, it) => {
+    let revenue = 0
+    let profit = 0
+    for (const b of filtered) {
+      revenue += b.total
+      let itemsProfit = 0
+      for (const it of b.items) {
         const cost = it.cost ?? it.price
-        const qty = it.unit === 'g' ? it.qty / 1000 : it.qty
-        return x + (it.price - cost) * qty
-      }, 0)
+        const effectiveQty =
+          it.unit === 'g'
+            ? it.qty / 1000
+            : it.unit === 'rupees'
+              ? it.price > 0
+                ? it.qty / it.price
+                : 0
+              : it.qty
+        itemsProfit += (it.price - cost) * effectiveQty
+      }
       const share = b.subtotal > 0 ? b.discountAmount / b.subtotal : 0
-      return a + itemsProfit * (1 - share)
-    }, 0)
-    return { revenue, profit, count: filtered.length }
+      profit += itemsProfit * (1 - share)
+    }
+    return { revenue: Math.round(revenue * 100) / 100, profit, count: filtered.length }
   }, [filtered])
 
-  // daily sales buckets
-  const daily = useMemo(() => {
-    const days = range === 'all' ? 30 : parseInt(range)
+  // daily sales buckets in local timezone
+  const { daily, maxDaily } = useMemo(() => {
+    const days = range === 'all' ? 30 : parseInt(range, 10)
     const map = new Map<string, number>()
     for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 86400000)
-      map.set(d.toISOString().slice(0, 10), 0)
+      const d = new Date(nowMs - i * 86400000)
+      map.set(localDateKey(d), 0)
     }
     for (const b of filtered) {
-      const k = b.date.slice(0, 10)
+      const k = localDateKey(new Date(b.date))
       if (map.has(k)) map.set(k, (map.get(k) ?? 0) + b.total)
     }
-    return [...map.entries()].map(([date, total]) => ({ date, total }))
-  }, [filtered, range])
-  const maxDaily = Math.max(...daily.map((d) => d.total), 1)
+    const list = [...map.entries()].map(([date, total]) => ({ date, total }))
+    const max = Math.max(...list.map((d) => d.total), 1)
+    return { daily: list, maxDaily: max }
+  }, [filtered, range, nowMs])
 
   // top items by revenue
   const topItems = useMemo(() => {
     const m = new Map<string, { qty: number; revenue: number }>()
-    for (const b of filtered)
+    for (const b of filtered) {
       for (const it of b.items) {
         const e = m.get(it.name) ?? { qty: 0, revenue: 0 }
-        e.qty += it.unit === 'g' ? it.qty / 1000 : it.qty
+        e.qty += it.unit === 'g' ? it.qty / 1000 : it.unit === 'rupees' ? 1 : it.qty
         e.revenue += it.amount
         m.set(it.name, e)
       }
+    }
     return [...m.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 5)
   }, [filtered])
 
-  // payment method split
-  const paySplit = useMemo(() => {
+  // payment method split + pending credit in a single pass
+  const { paySplit, pendingCredit } = useMemo(() => {
     const m: Record<string, { total: number; count: number }> = {}
+    let credit = 0
     for (const b of filtered) {
       const e = m[b.payMethod] ?? { total: 0, count: 0 }
       e.total += b.total
       e.count += 1
       m[b.payMethod] = e
+      if (b.payMethod === 'credit') credit += b.total
     }
-    return m
+    return { paySplit: m, pendingCredit: Math.round(credit * 100) / 100 }
   }, [filtered])
-  const pendingCredit = useMemo(
-    () => filtered.filter((b) => b.payMethod === 'credit').reduce((a, b) => a + b.total, 0),
-    [filtered],
-  )
+
+  const visibleBills = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount])
+  const remainingCount = Math.max(0, filtered.length - visibleBills.length)
 
   return (
     <div className="px-4 pt-3">
@@ -84,7 +114,8 @@ export default function History() {
         {(['7', '30', 'all'] as const).map((r) => (
           <button
             key={r}
-            onClick={() => setRange(r)}
+            type="button"
+            onClick={() => selectRange(r)}
             className={`py-2.5 rounded-2xl text-sm font-bold cursor-pointer transition-all ${
               range === r ? 'bg-secondary text-white shadow-md' : 'bg-card border border-border text-muted-foreground'
             }`}
@@ -113,15 +144,17 @@ export default function History() {
       {/* daily sales chart */}
       <div className="card-ios p-4 mb-3">
         <h3 className="font-bold text-sm mb-3">{t('dailySales')}</h3>
-        <div className="flex items-end gap-1 h-28">
+        <div className="flex items-stretch gap-1 h-28">
           {daily.map((d) => (
-            <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-              <div
-                className="w-full rounded-t-lg bg-primary/80 transition-all"
-                style={{ height: `${Math.max(4, (d.total / maxDaily) * 100)}%` }}
-                title={`Rs ${d.total}`}
-              />
-              <div className="text-[9px] text-muted-foreground truncate w-full text-center">
+            <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0 h-full">
+              <div className="flex-1 w-full flex items-end">
+                <div
+                  className="w-full rounded-t-lg bg-primary/80 transition-[height] duration-300"
+                  style={{ height: d.total > 0 ? `${Math.max(6, (d.total / maxDaily) * 100)}%` : '3px', opacity: d.total > 0 ? 1 : 0.25 }}
+                  title={`${d.date}: Rs ${d.total.toLocaleString('en-PK')}`}
+                />
+              </div>
+              <div className="text-[9px] text-muted-foreground truncate w-full text-center shrink-0">
                 {d.date.slice(5)}
               </div>
             </div>
@@ -138,7 +171,7 @@ export default function History() {
               <span className="w-5 h-5 rounded-lg bg-muted text-[11px] font-bold grid place-items-center text-secondary">{i + 1}</span>
               <span className="flex-1 text-sm font-medium truncate">{name}</span>
               <span className="text-xs text-muted-foreground">{Math.round(v.qty * 10) / 10} {t('qtySold')}</span>
-              <span className="text-sm font-bold text-primary">Rs {v.revenue.toLocaleString('en-PK')}</span>
+              <span className="text-sm font-bold text-primary">Rs {Math.round(v.revenue).toLocaleString('en-PK')}</span>
             </div>
           ))}
         </div>
@@ -158,7 +191,7 @@ export default function History() {
                   <div className="text-sm font-bold leading-tight">{m === 'cash' ? t('payCash') : m === 'qr' ? t('payQr') : t('payCredit')}</div>
                   <div className="text-[11px] text-muted-foreground">{e.count} {t('bills')}</div>
                 </div>
-                <div className="text-sm font-extrabold text-secondary whitespace-nowrap">Rs {e.total.toLocaleString('en-PK')}</div>
+                <div className="text-sm font-extrabold text-secondary whitespace-nowrap">Rs {Math.round(e.total).toLocaleString('en-PK')}</div>
               </div>
             )
           })}
@@ -171,24 +204,25 @@ export default function History() {
 
       <p className="text-xs text-muted-foreground mb-3">{t('profitHint')}</p>
 
-      {/* bill list */}
+      {/* bill list (paginated for performance) */}
       <ul className="space-y-2">
-        {filtered.map((b, i) => (
-          <li key={b.id} className="card-ios p-3 animate-fade" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
-            <button onClick={() => setView(b)} className="w-full text-start cursor-pointer">
+        {visibleBills.map((b) => (
+          <li key={b.id} className="card-ios p-3">
+            <button type="button" onClick={() => setView(b)} className="w-full text-start cursor-pointer">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-sm">{t('billNo')} {b.no}</span>
                 <span className="font-extrabold text-primary">Rs {b.total.toLocaleString('en-PK')}</span>
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                {new Date(b.date).toLocaleString('en-PK')} · {b.items.length} {t('itemsSold')} ·{' '}
+                {formatBillDate(b.date)} · {b.items.length} {t('itemsSold')} ·{' '}
                 {b.payMethod === 'cash' ? t('payCash') : b.payMethod === 'qr' ? t('payQr') : t('payCredit')}
                 {b.customer ? ` · ${b.customer}` : ''}
               </div>
             </button>
             <div className="flex gap-2 mt-2">
               <button
-                onClick={() => window.open(whatsappUrl(b, settings), '_blank')}
+                type="button"
+                onClick={() => window.open(whatsappUrl(b, settings), '_blank', 'noopener,noreferrer')}
                 className="flex-1 py-2 rounded-xl bg-[#25D366]/10 text-[#128C4B] text-xs font-bold cursor-pointer"
               >
                 {t('whatsapp')}
@@ -199,7 +233,17 @@ export default function History() {
         {filtered.length === 0 && <li className="text-center text-muted-foreground text-sm py-10">{t('noBills')}</li>}
       </ul>
 
-      <ReceiptModal bill={view} settings={settings} onClose={() => setView(null)} />
+      {remainingCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+          className="w-full mt-3 py-3 rounded-2xl bg-card border border-border text-sm font-bold text-primary cursor-pointer"
+        >
+          {t('loadMore')} ({remainingCount})
+        </button>
+      )}
+
+      <ReceiptModal bill={view} settings={settings} onClose={() => setView(null)} closeLabel={t('dismiss')} />
     </div>
   )
 }
