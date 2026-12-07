@@ -45,6 +45,22 @@ export interface Bill {
   customer?: string
 }
 
+export type StockUnit = 'piece' | 'dozen'
+
+export interface InventoryItem {
+  id: string
+  name: string
+  sku: string
+  stockPcs: number // ALWAYS stored in pieces, integer >= 0
+  costPrice: number
+  costUnit: StockUnit
+  salePrice: number
+  saleUnit: StockUnit
+  lowStockAt: number // pieces, 0 = off
+  notes: string
+  updatedAt: string
+}
+
 export interface ShopUser {
   id: string
   name: string

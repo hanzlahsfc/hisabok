@@ -1,6 +1,6 @@
 import { sb, supabaseConfigError } from './supabase'
 import { defaultSettings, useStore } from '../store'
-import type { Bill, Product, Settings } from '../types'
+import type { Bill, InventoryItem, Product, Settings } from '../types'
 
 let initialized = false
 let started = false
@@ -15,6 +15,8 @@ const dirtyProductIds = new Set<string>()
 const deletedProductIds = new Set<string>()
 const dirtyBillIds = new Set<string>()
 const deletedBillIds = new Set<string>()
+const dirtyInventoryIds = new Set<string>()
+const deletedInventoryIds = new Set<string>()
 let settingsDirty = false
 
 function generateUuid(): string {
@@ -67,6 +69,29 @@ function sameProduct(a: Product, b: Product): boolean {
   )
 }
 
+function sameInventory(a: InventoryItem, b: InventoryItem): boolean {
+  return (
+    a.id === b.id &&
+    a.name === b.name &&
+    a.sku === b.sku &&
+    a.stockPcs === b.stockPcs &&
+    a.costPrice === b.costPrice &&
+    a.costUnit === b.costUnit &&
+    a.salePrice === b.salePrice &&
+    a.saleUnit === b.saleUnit &&
+    a.lowStockAt === b.lowStockAt &&
+    a.notes === b.notes &&
+    a.updatedAt === b.updatedAt
+  )
+}
+
+function remoteIsNewer(remote: InventoryItem, local: InventoryItem): boolean {
+  const rt = Date.parse(remote.updatedAt)
+  const lt = Date.parse(local.updatedAt)
+  if (!Number.isFinite(rt)) return false
+  return !Number.isFinite(lt) || rt > lt
+}
+
 const productRow = (p: Product, sid: string, now: string) => ({
   id: p.id,
   shop_id: sid,
@@ -77,6 +102,21 @@ const productRow = (p: Product, sid: string, now: string) => ({
   unit: p.unit,
   active: p.active !== false,
   updated_at: now,
+})
+
+const inventoryRow = (i: InventoryItem, sid: string, now: string) => ({
+  id: i.id,
+  shop_id: sid,
+  name: i.name,
+  sku: i.sku || null,
+  stock_pcs: Math.max(0, Math.round(safeNum(i.stockPcs))),
+  cost_price: safeNum(i.costPrice),
+  cost_unit: i.costUnit === 'dozen' ? 'dozen' : 'piece',
+  sale_price: safeNum(i.salePrice),
+  sale_unit: i.saleUnit === 'dozen' ? 'dozen' : 'piece',
+  low_stock_at: Math.max(0, Math.round(safeNum(i.lowStockAt))),
+  notes: i.notes || null,
+  updated_at: i.updatedAt || now,
 })
 
 const billRow = (b: Bill, sid: string, now: string) => ({
@@ -115,12 +155,18 @@ function formatSupabaseError(err: unknown): string {
   return `Cloud sync error: ${msg}`
 }
 
-function clearPendingQueues() {
+function clearCorePendingQueues() {
   dirtyProductIds.clear()
   deletedProductIds.clear()
   dirtyBillIds.clear()
   deletedBillIds.clear()
   settingsDirty = false
+}
+
+function clearPendingQueues() {
+  clearCorePendingQueues()
+  dirtyInventoryIds.clear()
+  deletedInventoryIds.clear()
 }
 
 function hasPendingWork(): boolean {
@@ -129,6 +175,8 @@ function hasPendingWork(): boolean {
     deletedProductIds.size > 0 ||
     dirtyBillIds.size > 0 ||
     deletedBillIds.size > 0 ||
+    dirtyInventoryIds.size > 0 ||
+    deletedInventoryIds.size > 0 ||
     settingsDirty
   )
 }
@@ -163,13 +211,13 @@ export async function flushPending(): Promise<boolean> {
   const prodDeleteIds = [...deletedProductIds]
   const billUpsertIds = [...dirtyBillIds]
   const billDeleteIds = [...deletedBillIds]
+  const invUpsertIds = [...dirtyInventoryIds]
+  const invDeleteIds = [...deletedInventoryIds]
   const pushSettings = settingsDirty
 
-  dirtyProductIds.clear()
-  deletedProductIds.clear()
-  dirtyBillIds.clear()
-  deletedBillIds.clear()
-  settingsDirty = false
+  clearCorePendingQueues()
+  dirtyInventoryIds.clear()
+  deletedInventoryIds.clear()
 
   try {
     const sid = ensureShopId()
@@ -177,6 +225,7 @@ export async function flushPending(): Promise<boolean> {
     const now = new Date().toISOString()
     const prodById = new Map(cur.products.map((p) => [p.id, p]))
     const billById = new Map(cur.bills.map((b) => [b.id, b]))
+    const invById = new Map(cur.inventory.map((i) => [i.id, i]))
 
     const prodsToUpsert = prodUpsertIds
       .map((id) => prodById.get(id))
@@ -187,6 +236,11 @@ export async function flushPending(): Promise<boolean> {
       .map((id) => billById.get(id))
       .filter((b): b is Bill => Boolean(b))
       .map((b) => billRow(b, sid, now))
+
+    const invToUpsert = invUpsertIds
+      .map((id) => invById.get(id))
+      .filter((i): i is InventoryItem => Boolean(i))
+      .map((i) => inventoryRow(i, sid, now))
 
     const ops: PromiseLike<{ error: unknown }>[] = []
     if (prodsToUpsert.length) {
@@ -215,6 +269,36 @@ export async function flushPending(): Promise<boolean> {
       if (res.error) throw res.error
     }
 
+    // Inventory is isolated: a missing/erroring table must never block products,
+    // bills or settings from syncing.
+    let inventoryError: unknown = null
+    if (invToUpsert.length || invDeleteIds.length) {
+      const invOps: PromiseLike<{ error: unknown }>[] = []
+      if (invToUpsert.length) {
+        invOps.push(sb.from('inventory_items').upsert(invToUpsert, { onConflict: 'shop_id,id' }))
+      }
+      if (invDeleteIds.length) {
+        invOps.push(sb.from('inventory_items').delete().eq('shop_id', sid).in('id', invDeleteIds))
+      }
+      try {
+        const invResults = await Promise.all(invOps)
+        for (const res of invResults) {
+          if (res.error) throw res.error
+        }
+      } catch (err) {
+        inventoryError = err
+        for (const id of invUpsertIds) if (!deletedInventoryIds.has(id)) dirtyInventoryIds.add(id)
+        for (const id of invDeleteIds) if (!dirtyInventoryIds.has(id)) deletedInventoryIds.add(id)
+      }
+    }
+
+    if (inventoryError) {
+      const message = formatSupabaseError(inventoryError)
+      console.warn('hisabok inventory sync push failed:', inventoryError)
+      useStore.getState().setSyncState({ syncStatus: 'error', syncError: message, lastSyncedAt: now })
+      return false
+    }
+
     useStore.getState().setSyncState({
       syncStatus: 'synced',
       syncError: null,
@@ -227,6 +311,8 @@ export async function flushPending(): Promise<boolean> {
     for (const id of prodDeleteIds) if (!dirtyProductIds.has(id)) deletedProductIds.add(id)
     for (const id of billUpsertIds) if (!deletedBillIds.has(id)) dirtyBillIds.add(id)
     for (const id of billDeleteIds) if (!dirtyBillIds.has(id)) deletedBillIds.add(id)
+    for (const id of invUpsertIds) if (!deletedInventoryIds.has(id)) dirtyInventoryIds.add(id)
+    for (const id of invDeleteIds) if (!dirtyInventoryIds.has(id)) deletedInventoryIds.add(id)
     if (pushSettings) settingsDirty = true
 
     const message = formatSupabaseError(err)
@@ -270,6 +356,22 @@ function mapRemoteBill(r: Record<string, unknown>): Bill {
   }
 }
 
+function mapRemoteInventory(r: Record<string, unknown>): InventoryItem {
+  return {
+    id: String(r.id),
+    name: String(r.name ?? ''),
+    sku: r.sku ? String(r.sku) : '',
+    stockPcs: Math.max(0, Math.round(safeNum(r.stock_pcs))),
+    costPrice: Math.max(0, safeNum(r.cost_price)),
+    costUnit: r.cost_unit === 'dozen' ? 'dozen' : 'piece',
+    salePrice: Math.max(0, safeNum(r.sale_price)),
+    saleUnit: r.sale_unit === 'dozen' ? 'dozen' : 'piece',
+    lowStockAt: Math.max(0, Math.round(safeNum(r.low_stock_at))),
+    notes: r.notes ? String(r.notes) : '',
+    updatedAt: r.updated_at ? String(r.updated_at) : new Date(0).toISOString(),
+  }
+}
+
 export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
   if (!sb) {
     if (supabaseConfigError) {
@@ -291,15 +393,20 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
 
   try {
     const sid = ensureShopId()
-    const [prodRes, billRes, setRes] = await Promise.all([
+    const [prodRes, billRes, setRes, invRes] = await Promise.all([
       sb.from('products').select('*').eq('shop_id', sid),
       sb.from('bills').select('*').eq('shop_id', sid).order('no', { ascending: false }).limit(2000),
       sb.from('settings').select('data').eq('shop_id', sid).maybeSingle(),
+      sb.from('inventory_items').select('*').eq('shop_id', sid),
     ])
     if (prodRes.error) throw prodRes.error
     if (billRes.error) throw billRes.error
     if (setRes.error) throw setRes.error
 
+    const inventoryPullError: unknown = invRes.error ?? null
+    const remoteInventory = inventoryPullError
+      ? []
+      : (invRes.data ?? []).map((r) => mapRemoteInventory(r as Record<string, unknown>))
     const remoteProds = (prodRes.data ?? []).map((r) => mapRemoteProduct(r as Record<string, unknown>))
     const remoteBills = (billRes.data ?? []).map((r) => mapRemoteBill(r as Record<string, unknown>))
     const remoteSettings = (setRes.data?.data as Partial<Settings> | undefined) ?? undefined
@@ -329,6 +436,26 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
     const localBillIds = new Set(s.bills.map((b) => b.id))
     const remoteOnlyBills = remoteBills.filter((rb) => !localBillIds.has(rb.id) && !deletedBillIds.has(rb.id))
 
+    // Merge remote inventory: remote-only items are added (unless locally deleted),
+    // and the newer updated_at wins for items that are not locally dirty.
+    const remoteInvById = new Map(remoteInventory.map((i) => [i.id, i]))
+    const localInvIds = new Set(s.inventory.map((i) => i.id))
+    let invChanged = false
+    const mergedInv: InventoryItem[] = s.inventory.map((local) => {
+      const remote = remoteInvById.get(local.id)
+      if (remote && !dirtyInventoryIds.has(local.id) && remoteIsNewer(remote, local)) {
+        invChanged = true
+        return remote
+      }
+      return local
+    })
+    for (const ri of remoteInventory) {
+      if (!localInvIds.has(ri.id) && !deletedInventoryIds.has(ri.id)) {
+        mergedInv.push(ri)
+        invChanged = true
+      }
+    }
+
     let mergedSettings: Settings | null = null
     if (remoteSettings && !settingsDirty) {
       const cur = s.settings
@@ -347,11 +474,12 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
       if (changed) mergedSettings = next
     }
 
-    if (prodsChanged || remoteOnlyBills.length > 0 || mergedSettings) {
+    if (prodsChanged || invChanged || remoteOnlyBills.length > 0 || mergedSettings) {
       applyingRemote = true
       try {
         const patch: Partial<ReturnType<typeof useStore.getState>> = {}
         if (prodsChanged) patch.products = mergedProds
+        if (invChanged) patch.inventory = mergedInv
         if (remoteOnlyBills.length > 0) {
           const allBills = [...s.bills, ...remoteOnlyBills].sort((a, b) => b.no - a.no)
           const maxNo = allBills.reduce((m, b) => Math.max(m, b.no), 0)
@@ -378,6 +506,13 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
     for (const b of afterMerge.bills) {
       if (!remoteBillIds.has(b.id)) billIdsToPush.add(b.id)
     }
+    const remoteInvIds = new Set(remoteInventory.map((i) => i.id))
+    const invIdsToPush = new Set<string>(dirtyInventoryIds)
+    if (!inventoryPullError) {
+      for (const i of afterMerge.inventory) {
+        if (!remoteInvIds.has(i.id)) invIdsToPush.add(i.id)
+      }
+    }
 
     const prodsToPush = afterMerge.products
       .filter((p) => prodIdsToPush.has(p.id))
@@ -385,8 +520,12 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
     const billsToPush = afterMerge.bills
       .filter((b) => billIdsToPush.has(b.id))
       .map((b) => billRow(b, sid, now))
+    const invToPush = inventoryPullError
+      ? []
+      : afterMerge.inventory.filter((i) => invIdsToPush.has(i.id)).map((i) => inventoryRow(i, sid, now))
     const prodDeletes = [...deletedProductIds]
     const billDeletes = [...deletedBillIds]
+    const invDeletes = inventoryPullError ? [] : [...deletedInventoryIds]
     const shouldPushSettings = settingsDirty || !setRes.data
 
     const ops: PromiseLike<{ error: unknown }>[] = []
@@ -416,7 +555,40 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
       if (res.error) throw res.error
     }
 
-    clearPendingQueues()
+    // Inventory push is isolated so a missing/erroring table cannot block the
+    // products/bills/settings push above.
+    let inventoryError: unknown = inventoryPullError
+    if (!inventoryPullError && (invToPush.length || invDeletes.length)) {
+      const invOps: PromiseLike<{ error: unknown }>[] = []
+      if (invToPush.length) {
+        invOps.push(sb.from('inventory_items').upsert(invToPush, { onConflict: 'shop_id,id' }))
+      }
+      if (invDeletes.length) {
+        invOps.push(sb.from('inventory_items').delete().eq('shop_id', sid).in('id', invDeletes))
+      }
+      try {
+        const invResults = await Promise.all(invOps)
+        for (const res of invResults) {
+          if (res.error) throw res.error
+        }
+      } catch (err) {
+        inventoryError = err
+      }
+    }
+
+    clearCorePendingQueues()
+    if (!inventoryError) {
+      dirtyInventoryIds.clear()
+      deletedInventoryIds.clear()
+    }
+
+    const inventoryMessage = inventoryError ? formatSupabaseError(inventoryError) : null
+    if (inventoryMessage) {
+      console.warn('hisabok inventory sync failed:', inventoryError)
+      useStore.getState().setSyncState({ syncStatus: 'error', syncError: inventoryMessage, lastSyncedAt: now })
+      return { ok: false, error: inventoryMessage }
+    }
+
     useStore.getState().setSyncState({
       syncStatus: 'synced',
       syncError: null,
@@ -447,15 +619,22 @@ export async function switchShopId(rawId: string): Promise<{ ok: boolean; error?
 
   useStore.getState().setSyncState({ syncStatus: 'syncing', syncError: null })
   try {
-    const [prodRes, billRes, setRes] = await Promise.all([
+    const [prodRes, billRes, setRes, invRes] = await Promise.all([
       sb.from('products').select('*').eq('shop_id', nextId),
       sb.from('bills').select('*').eq('shop_id', nextId).order('no', { ascending: false }).limit(2000),
       sb.from('settings').select('data').eq('shop_id', nextId).maybeSingle(),
+      sb.from('inventory_items').select('*').eq('shop_id', nextId),
     ])
     if (prodRes.error) throw prodRes.error
     if (billRes.error) throw billRes.error
     if (setRes.error) throw setRes.error
 
+    // Inventory load is isolated: a missing/erroring table must not block
+    // switching to the new shop's products/bills/settings.
+    const inventoryError: unknown = invRes.error ?? null
+    const remoteInventory = inventoryError
+      ? []
+      : (invRes.data ?? []).map((r) => mapRemoteInventory(r as Record<string, unknown>))
     const remoteProds = (prodRes.data ?? []).map((r) => mapRemoteProduct(r as Record<string, unknown>))
     const remoteBills = (billRes.data ?? []).map((r) => mapRemoteBill(r as Record<string, unknown>))
     const remoteSettings = (setRes.data?.data as Partial<Settings> | undefined) ?? undefined
@@ -467,6 +646,7 @@ export async function switchShopId(rawId: string): Promise<{ ok: boolean; error?
       const curSettings = useStore.getState().settings
       useStore.setState({
         products: remoteProds,
+        inventory: remoteInventory,
         bills: remoteBills,
         cart: [],
         billSeq: maxNo + 1,
@@ -484,8 +664,8 @@ export async function switchShopId(rawId: string): Promise<{ ok: boolean; error?
     }
 
     useStore.getState().setSyncState({
-      syncStatus: 'synced',
-      syncError: null,
+      syncStatus: inventoryError ? 'error' : 'synced',
+      syncError: inventoryError ? formatSupabaseError(inventoryError) : null,
       lastSyncedAt: new Date().toISOString(),
     })
     return { ok: true }
@@ -529,6 +709,24 @@ export async function clearRemoteShopData(targetShopId?: string): Promise<{ ok: 
     for (const res of results) {
       if (res.error) throw res.error
     }
+
+    // Inventory wipe is isolated: core shop data is still cleared even if the
+    // inventory table is missing or errors.
+    let inventoryError: unknown = null
+    try {
+      const invRes = await sb.from('inventory_items').delete().eq('shop_id', sid)
+      if (invRes.error) throw invRes.error
+    } catch (err) {
+      inventoryError = err
+    }
+
+    if (inventoryError) {
+      const message = formatSupabaseError(inventoryError)
+      console.warn('hisabok inventory wipe failed:', inventoryError)
+      useStore.getState().setSyncState({ syncStatus: 'error', syncError: message })
+      return { ok: false, error: message }
+    }
+
     return { ok: true }
   } catch (err) {
     const message = formatSupabaseError(err)
@@ -592,6 +790,27 @@ function startAfterHydration() {
         if (!currIds.has(old.id)) {
           deletedProductIds.add(old.id)
           dirtyProductIds.delete(old.id)
+          touched = true
+        }
+      }
+    }
+
+    if (state.inventory !== prev.inventory) {
+      const prevMap = new Map(prev.inventory.map((i) => [i.id, i]))
+      const currIds = new Set<string>()
+      for (const i of state.inventory) {
+        currIds.add(i.id)
+        const old = prevMap.get(i.id)
+        if (!old || !sameInventory(i, old)) {
+          dirtyInventoryIds.add(i.id)
+          deletedInventoryIds.delete(i.id)
+          touched = true
+        }
+      }
+      for (const old of prev.inventory) {
+        if (!currIds.has(old.id)) {
+          deletedInventoryIds.add(old.id)
+          dirtyInventoryIds.delete(old.id)
           touched = true
         }
       }
