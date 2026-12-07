@@ -8,12 +8,14 @@ import { Skeleton } from './components/Skeleton'
 import type { TKey } from './i18n'
 
 const Products = lazy(() => import('./screens/Products'))
+const Inventory = lazy(() => import('./screens/Inventory'))
 const History = lazy(() => import('./screens/History'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
 
 const TABS: { id: string; icon: string; key: TKey }[] = [
   { id: 'billing', icon: 'M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6', key: 'billing' },
   { id: 'products', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', key: 'products' },
+  { id: 'inventory', icon: 'M4 7h16v13H4V7Zm-2-3h20v3H2V4Zm8 7h4', key: 'inventory' },
   { id: 'history', icon: 'M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0', key: 'history' },
   { id: 'settings', icon: 'M10.3 4.3a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1 1.7 1.7 0 0 1 2.4 2.4 1.7 1.7 0 0 0 1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1 2.6 1.7 1.7 0 0 1-2.4 2.4 1.7 1.7 0 0 0-2.6 1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1 1.7 1.7 0 0 1-2.4-2.4 1.7 1.7 0 0 0-1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1-2.6 1.7 1.7 0 0 1 2.4-2.4 1.7 1.7 0 0 0 2.6-1', key: 'settings' },
 ]
@@ -102,6 +104,7 @@ export default function App() {
         </nav>
         <div className="p-4 relative">
           <div className="text-[10px] text-teal-100/70 text-center font-medium">{t('tagline')}</div>
+          <div className="text-[10px] text-teal-100/50 text-center font-medium mt-1">HisabOK v{__APP_VERSION__}</div>
         </div>
       </aside>
 
@@ -152,6 +155,7 @@ export default function App() {
           {tab === 'billing' && <Billing />}
           <Suspense fallback={<TabFallback />}>
             {tab === 'products' && <Products />}
+            {tab === 'inventory' && <Inventory />}
             {tab === 'history' && <History />}
             {tab === 'settings' && <SettingsScreen />}
           </Suspense>
@@ -161,7 +165,7 @@ export default function App() {
       {/* ── Mobile floating pill nav ── */}
       <nav className="lg:hidden fixed bottom-4 inset-x-4 z-40" aria-label="Main">
         <div className="max-w-lg mx-auto">
-          <div className="bg-white/95 backdrop-blur-md border border-border rounded-[26px] shadow-[0_12px_40px_rgba(20,22,26,0.16)] grid grid-cols-4 px-2 py-2">
+          <div className="bg-white/95 backdrop-blur-md border border-border rounded-[26px] shadow-[0_12px_40px_rgba(20,22,26,0.16)] grid grid-cols-5 px-1.5 py-2">
             {TABS.map((tb) => {
               const active = tab === tb.id
               return (

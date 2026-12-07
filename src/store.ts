@@ -2,16 +2,19 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { idbStorage } from './lib/idb'
 import { hashPin } from './lib/auth'
-import type { Bill, CartLine, Product, Settings, ShopUser, Unit } from './types'
+import type { Bill, CartLine, InventoryItem, Product, Settings, ShopUser, StockUnit, Unit } from './types'
 import { demoBills, demoProducts } from './lib/demo'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 const safeNum = (v: number, fallback = 0) => (Number.isFinite(v) ? v : fallback)
+const stockUnit = (u: unknown): StockUnit => (u === 'dozen' ? 'dozen' : 'piece')
+const safePcs = (v: number) => Math.max(0, Math.round(safeNum(v)))
 
 export type SyncStatus = 'disabled' | 'idle' | 'syncing' | 'synced' | 'error' | 'paused'
 
 interface ShopSnapshot {
   products: Product[]
+  inventory: InventoryItem[]
   bills: Bill[]
   billSeq: number
   settings: Settings
@@ -19,6 +22,7 @@ interface ShopSnapshot {
 
 interface State {
   products: Product[]
+  inventory: InventoryItem[]
   cart: CartLine[]
   bills: Bill[]
   settings: Settings
@@ -36,6 +40,10 @@ interface State {
   addProduct: (p: Omit<Product, 'id' | 'active'> & { id?: string }) => Product
   updateProduct: (id: string, patch: Partial<Product>) => void
   deleteProduct: (id: string) => void
+  addInventory: (i: Omit<InventoryItem, 'id' | 'updatedAt'> & { id?: string }) => InventoryItem
+  updateInventory: (id: string, patch: Partial<InventoryItem>) => void
+  deleteInventory: (id: string) => void
+  adjustStock: (id: string, deltaPcs: number) => void
   findByBarcode: (code: string) => Product | undefined
   addToCart: (p: Product, qty?: number) => void
   addCustomToCart: (name: string, unit: Unit, price: number, cost: number, qty?: number) => void
@@ -101,6 +109,7 @@ export const useStore = create<State>()(
         { id: 'p7', name: 'Smart Watch', barcode: '8801007', price: 6500, cost: 5000, unit: 'piece', active: true },
         { id: 'p8', name: 'Memory Card 64GB', barcode: '8801008', price: 2200, cost: 1700, unit: 'piece', active: true },
       ],
+      inventory: [],
       cart: [],
       bills: [],
       billSeq: 1,
@@ -143,6 +152,63 @@ export const useStore = create<State>()(
 
       deleteProduct: (id) =>
         set((s) => ({ products: s.products.filter((p) => p.id !== id) })),
+
+      addInventory: (i) => {
+        const item: InventoryItem = {
+          ...i,
+          id: i.id ?? uid(),
+          name: i.name.trim(),
+          sku: (i.sku ?? '').trim(),
+          stockPcs: safePcs(i.stockPcs),
+          costPrice: Math.max(0, safeNum(i.costPrice)),
+          costUnit: stockUnit(i.costUnit),
+          salePrice: Math.max(0, safeNum(i.salePrice)),
+          saleUnit: stockUnit(i.saleUnit),
+          lowStockAt: safePcs(i.lowStockAt),
+          notes: (i.notes ?? '').trim(),
+          updatedAt: new Date().toISOString(),
+        }
+        set((s) => ({ inventory: [...s.inventory, item] }))
+        return item
+      },
+
+      updateInventory: (id, patch) =>
+        set((s) => ({
+          inventory: s.inventory.map((i) => {
+            if (i.id !== id) return i
+            const next: InventoryItem = {
+              ...i,
+              ...patch,
+              updatedAt: patch.updatedAt ?? new Date().toISOString(),
+            }
+            if (patch.name !== undefined) next.name = patch.name.trim()
+            if (patch.sku !== undefined) next.sku = patch.sku.trim()
+            if (patch.stockPcs !== undefined) next.stockPcs = safePcs(patch.stockPcs)
+            if (patch.costPrice !== undefined) next.costPrice = Math.max(0, safeNum(patch.costPrice))
+            if (patch.costUnit !== undefined) next.costUnit = stockUnit(patch.costUnit)
+            if (patch.salePrice !== undefined) next.salePrice = Math.max(0, safeNum(patch.salePrice))
+            if (patch.saleUnit !== undefined) next.saleUnit = stockUnit(patch.saleUnit)
+            if (patch.lowStockAt !== undefined) next.lowStockAt = safePcs(patch.lowStockAt)
+            if (patch.notes !== undefined) next.notes = patch.notes.trim()
+            return next
+          }),
+        })),
+
+      deleteInventory: (id) =>
+        set((s) => ({ inventory: s.inventory.filter((i) => i.id !== id) })),
+
+      adjustStock: (id, deltaPcs) =>
+        set((s) => ({
+          inventory: s.inventory.map((i) =>
+            i.id === id
+              ? {
+                  ...i,
+                  stockPcs: Math.max(0, Math.round(safeNum(i.stockPcs) + safeNum(deltaPcs))),
+                  updatedAt: new Date().toISOString(),
+                }
+              : i,
+          ),
+        })),
 
       findByBarcode: (code) => {
         const trimmed = code.trim()
@@ -255,6 +321,7 @@ export const useStore = create<State>()(
           const nextSeq = Math.max(Number(data.billSeq) || 1, maxNo + 1)
           return {
             products: data.products,
+            inventory: [],
             bills: data.bills,
             settings: mergedSettings,
             billSeq: nextSeq,
@@ -270,6 +337,7 @@ export const useStore = create<State>()(
           ? s.preDemo
           : {
               products: s.products,
+              inventory: s.inventory,
               bills: s.bills,
               billSeq: s.billSeq,
               settings: s.settings,
@@ -279,6 +347,7 @@ export const useStore = create<State>()(
         set({
           preDemo,
           products,
+          inventory: [],
           bills,
           cart: [],
           billSeq: bills.length + 1,
@@ -300,6 +369,7 @@ export const useStore = create<State>()(
         if (s.preDemo) {
           set({
             products: s.preDemo.products,
+            inventory: s.preDemo.inventory ?? [],
             bills: s.preDemo.bills,
             billSeq: s.preDemo.billSeq,
             settings: s.preDemo.settings,
@@ -358,6 +428,7 @@ export const useStore = create<State>()(
       resetAll: () =>
         set({
           products: [],
+          inventory: [],
           cart: [],
           bills: [],
           billSeq: 1,
@@ -382,6 +453,7 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => idbStorage),
       partialize: (state) => ({
         products: state.products,
+        inventory: state.inventory,
         cart: state.cart,
         bills: state.bills,
         settings: state.settings,

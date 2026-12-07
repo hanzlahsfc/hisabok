@@ -714,6 +714,10 @@ export default function SettingsScreen() {
           </p>
         )}
       </section>
+
+      <footer className="text-center text-[11px] text-muted-foreground font-medium py-2">
+        HisabOK v{__APP_VERSION__}
+      </footer>
     </div>
   )
 }
