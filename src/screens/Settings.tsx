@@ -5,7 +5,7 @@ import type { Settings } from '../types'
 import { connectPrinter, disconnectPrinter, printLines, usbDeviceName, usbSupported } from '../lib/escpos'
 import { btDeviceName, btPrintLines, btSupported, connectBtPrinter, disconnectBtPrinter, onBtDisconnect } from '../lib/blepos'
 import { syncEnabled } from '../lib/supabase'
-import { resetShopData, switchShopId, syncNow } from '../lib/sync'
+import { OFFLINE_SYNC_MESSAGE, resetShopData, switchShopId, syncNow } from '../lib/sync'
 import { formatBillDate } from '../lib/bill'
 
 const SettingsField = memo(function SettingsField({
@@ -46,6 +46,7 @@ export default function SettingsScreen() {
   const syncError = useStore((s) => s.syncError)
   const lastSyncedAt = useStore((s) => s.lastSyncedAt)
   const demoMode = useStore((s) => s.demoMode)
+  const syncErrorOffline = syncError === OFFLINE_SYNC_MESSAGE
 
   const fileRef = useRef<HTMLInputElement>(null)
   const fileQrRef = useRef<HTMLInputElement>(null)
@@ -249,7 +250,9 @@ export default function SettingsScreen() {
     syncStatus === 'synced'
       ? 'bg-primary/15 text-primary'
       : syncStatus === 'error'
-        ? 'bg-destructive/15 text-destructive'
+        ? syncErrorOffline
+          ? 'bg-amber-500/15 text-amber-700'
+          : 'bg-destructive/15 text-destructive'
         : syncStatus === 'syncing'
           ? 'bg-amber-500/15 text-amber-700'
           : 'bg-muted text-muted-foreground'
@@ -346,10 +349,26 @@ export default function SettingsScreen() {
           <p className="text-xs text-muted-foreground mb-2">Last synced: {formatBillDate(lastSyncedAt)}</p>
         )}
         {syncError && (
-          <p className="text-xs text-destructive bg-destructive/10 rounded-xl p-2.5 mb-3 font-medium">{syncError}</p>
+          <p
+            className={`text-xs rounded-xl p-2.5 mb-3 font-medium ${
+              syncErrorOffline ? 'text-amber-800 bg-amber-500/10' : 'text-destructive bg-destructive/10'
+            }`}
+          >
+            {syncError}
+          </p>
         )}
         {syncMsg && !syncError && (
-          <p className={`text-xs mb-3 font-medium ${syncMsg.kind === 'err' ? 'text-destructive' : 'text-primary'}`}>{syncMsg.text}</p>
+          <p
+            className={`text-xs mb-3 font-medium ${
+              syncMsg.kind === 'err' && syncMsg.text !== OFFLINE_SYNC_MESSAGE
+                ? 'text-destructive'
+                : syncMsg.kind === 'err'
+                  ? 'text-amber-800'
+                  : 'text-primary'
+            }`}
+          >
+            {syncMsg.text}
+          </p>
         )}
         {syncEnabled && (
           <>
