@@ -8,6 +8,13 @@ let applyingRemote = false
 let syncRunning = false
 let pendingFlushAfterRun = false
 let flushTimer: ReturnType<typeof setTimeout> | undefined
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let retryAttempt = 0
+
+const RETRY_DELAYS_MS = [10_000, 30_000, 60_000, 120_000]
+
+export const OFFLINE_SYNC_MESSAGE =
+  "You're offline or the connection is weak. Your data is safe on this device and will sync automatically."
 
 // Accumulated dirty queues — ensures rapid updates within the debounce window
 // are never dropped and deleted records are propagated to Supabase.
@@ -135,13 +142,32 @@ const billRow = (b: Bill, sid: string, now: string) => ({
   updated_at: now,
 })
 
+export function isNetworkError(err: unknown): boolean {
+  if (!err) return false
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
+  const obj = err as { name?: string; message?: string }
+  const msg = obj.message || (err instanceof Error ? err.message : String(err))
+  const lower = msg.toLowerCase()
+  const name = obj.name || (err instanceof Error ? err.name : '')
+  return (
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('load failed') ||
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('aborted') ||
+    name === 'AbortError' ||
+    name === 'TimeoutError'
+  )
+}
+
 function formatSupabaseError(err: unknown): string {
   if (!err) return 'Unknown Supabase sync error.'
   const obj = err as { code?: string; message?: string; status?: number }
   const msg = obj.message || (err instanceof Error ? err.message : String(err))
   const lower = msg.toLowerCase()
-  if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
-    return 'Offline or cannot reach Supabase. Changes are saved locally and will sync when online.'
+  if (isNetworkError(err)) {
+    return OFFLINE_SYNC_MESSAGE
   }
   if (obj.code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
     return `Supabase permission denied (RLS): ${msg}`
@@ -179,6 +205,49 @@ function hasPendingWork(): boolean {
     deletedInventoryIds.size > 0 ||
     settingsDirty
   )
+}
+
+function clearRetryTimer() {
+  if (retryTimer) {
+    clearTimeout(retryTimer)
+    retryTimer = undefined
+  }
+}
+
+function noteSyncSuccess() {
+  retryAttempt = 0
+  clearRetryTimer()
+}
+
+function noteSyncFailure(err: unknown) {
+  if (isNetworkError(err)) {
+    scheduleNetworkRetry()
+  } else {
+    // RLS / auth / missing-table errors will not fix themselves — never retry
+    // them automatically or let an old network timer fire again.
+    retryAttempt = 0
+    clearRetryTimer()
+  }
+}
+
+function scheduleNetworkRetry() {
+  if (!sb) return
+  if (retryTimer) return // never stack retry timers
+  const delay = RETRY_DELAYS_MS[Math.min(retryAttempt, RETRY_DELAYS_MS.length - 1)]
+  retryAttempt += 1
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined
+    if (!sb) return
+    if (useStore.getState().demoMode) {
+      retryAttempt = 0
+      return
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      scheduleNetworkRetry()
+      return
+    }
+    void (hasPendingWork() ? flushPending() : syncNow())
+  }, delay)
 }
 
 function scheduleFlush(delayMs = 800) {
@@ -296,9 +365,11 @@ export async function flushPending(): Promise<boolean> {
       const message = formatSupabaseError(inventoryError)
       console.warn('hisabok inventory sync push failed:', inventoryError)
       useStore.getState().setSyncState({ syncStatus: 'error', syncError: message, lastSyncedAt: now })
+      noteSyncFailure(inventoryError)
       return false
     }
 
+    noteSyncSuccess()
     useStore.getState().setSyncState({
       syncStatus: 'synced',
       syncError: null,
@@ -318,6 +389,7 @@ export async function flushPending(): Promise<boolean> {
     const message = formatSupabaseError(err)
     console.warn('hisabok sync push failed:', err)
     useStore.getState().setSyncState({ syncStatus: 'error', syncError: message })
+    noteSyncFailure(err)
     return false
   } finally {
     syncRunning = false
@@ -586,9 +658,11 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
     if (inventoryMessage) {
       console.warn('hisabok inventory sync failed:', inventoryError)
       useStore.getState().setSyncState({ syncStatus: 'error', syncError: inventoryMessage, lastSyncedAt: now })
+      noteSyncFailure(inventoryError)
       return { ok: false, error: inventoryMessage }
     }
 
+    noteSyncSuccess()
     useStore.getState().setSyncState({
       syncStatus: 'synced',
       syncError: null,
@@ -599,6 +673,7 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string }> {
     const message = formatSupabaseError(err)
     console.warn('hisabok sync failed:', err)
     useStore.getState().setSyncState({ syncStatus: 'error', syncError: message })
+    noteSyncFailure(err)
     return { ok: false, error: message }
   } finally {
     syncRunning = false
@@ -849,6 +924,17 @@ function startAfterHydration() {
       if (!useStore.getState().demoMode) {
         void (hasPendingWork() ? flushPending() : syncNow())
       }
+    })
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return
+      if (useStore.getState().demoMode) return
+      const st = useStore.getState()
+      const lastNetworkError = st.syncStatus === 'error' && st.syncError === OFFLINE_SYNC_MESSAGE
+      if (!lastNetworkError && !hasPendingWork()) return
+      void (hasPendingWork() ? flushPending() : syncNow())
     })
   }
 
