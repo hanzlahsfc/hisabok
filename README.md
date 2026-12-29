@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# Hisabok
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A point-of-sale and inventory app for small shops. It runs as an installable web app and as an Android app, stores data on the device, and syncs with Supabase when connected.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React, TypeScript and Vite
+- Tailwind CSS and Zustand
+- IndexedDB for local storage
+- Supabase for authentication and synchronization
+- Capacitor for Android
+- ZXing and JsBarcode for barcode scanning and labels
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Billing with cash, QR and credit payments, plus bill history
+- Product and inventory management with stock values and low-stock levels
+- Barcode scanning and label printing
+- Thermal receipt printing
+- English and Urdu interface
+- Offline operation with automatic synchronization
 
-## Expanding the Oxlint configuration
+## Local development
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Fill in the Supabase URL and public anon key in `.env.local`, and apply the migrations in `supabase/migrations` to your Supabase project.
+
+Build the web app with `npm run build`.
