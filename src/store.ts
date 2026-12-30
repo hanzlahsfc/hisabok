@@ -4,6 +4,7 @@ import { idbStorage } from './lib/idb'
 import { hashPin } from './lib/auth'
 import type { Bill, CartLine, InventoryItem, Product, Settings, ShopUser, StockUnit, Unit } from './types'
 import { demoBills, demoProducts } from './lib/demo'
+import { calcAmount, computeTotals } from './lib/cart'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 const safeNum = (v: number, fallback = 0) => (Number.isFinite(v) ? v : fallback)
@@ -85,16 +86,7 @@ export const defaultSettings: Settings = {
   language: 'en',
 }
 
-// 'g' unit: price is per kg, qty is in grams → amount = qty/1000 × price
-// 'rupees' unit: qty IS the rupee amount → amount = qty
-export const calcAmount = (l: { qty: number; price: number; unit: Unit }) => {
-  const qty = safeNum(l.qty)
-  const price = safeNum(l.price)
-  const raw = l.unit === 'g' ? (qty / 1000) * price : l.unit === 'rupees' ? qty : qty * price
-  return Math.round(raw * 100) / 100
-}
-
-export const lineAmount = calcAmount
+export { calcAmount, lineAmount } from './lib/cart'
 
 export const useStore = create<State>()(
   persist(
@@ -272,16 +264,11 @@ export const useStore = create<State>()(
 
       checkout: (payMethod, discountType, rawDiscountValue, customer) => {
         const s = get()
-        const subtotal = Math.round(s.cart.reduce((a, l) => a + calcAmount(l), 0) * 100) / 100
-        let discountValue = Math.max(0, safeNum(rawDiscountValue))
-        if (discountType === 'pct') discountValue = Math.min(100, discountValue)
-        if (discountType === 'none') discountValue = 0
-
-        let discountAmount = 0
-        if (discountType === 'pct') discountAmount = (subtotal * discountValue) / 100
-        if (discountType === 'flat') discountAmount = discountValue
-        discountAmount = Math.min(Math.round(discountAmount * 100) / 100, subtotal)
-        const total = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100)
+        const { subtotal, discountValue, discountAmount, total } = computeTotals(
+          s.cart,
+          discountType,
+          rawDiscountValue,
+        )
         const trimmedCustomer = customer?.trim() || undefined
 
         const bill: Bill = {
